@@ -7,12 +7,10 @@ import {
   Heart,
   Layers,
   Pencil,
-  Plus,
   Shield,
   Sparkles,
   Swords,
   Trash2,
-  UserRoundCheck,
   Users,
   Zap,
 } from 'lucide-react';
@@ -23,7 +21,6 @@ import {
   CharacterConfig,
   CharacterRole,
   FormationPreset,
-  MAX_DEPLOYED_COUNT,
   ROLE_META,
   SKILL_MAP,
   computeFormationSummary,
@@ -57,7 +54,7 @@ interface DeckEditorScreenProps {
   onUiClick?: () => void;
 }
 
-type FilterMode = 'all' | 'deployed' | 'customized' | CharacterRole;
+type FilterMode = 'all' | 'customized' | CharacterRole;
 
 const ROLE_CYCLE: CharacterRole[] = ['attacker', 'defender', 'supporter', 'tactician'];
 
@@ -121,14 +118,9 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
     }, 2000);
   };
 
-  const deployedSet = useMemo(
-    () => new Set(activeFormation?.deployedIds ?? []),
-    [activeFormation],
-  );
-
   const summary = useMemo(
-    () => computeFormationSummary(characters, activeFormation?.deployedIds),
-    [characters, activeFormation],
+    () => computeFormationSummary(characters),
+    [characters],
   );
 
   const customizedCount = useMemo(
@@ -138,10 +130,9 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
 
   const displayedCharacters = useMemo(() => {
     if (filterMode === 'all') return characters;
-    if (filterMode === 'deployed') return characters.filter((c) => deployedSet.has(c.id));
     if (filterMode === 'customized') return characters.filter(isCharacterCustomized);
     return characters.filter((c) => c.role === filterMode);
-  }, [characters, filterMode, deployedSet]);
+  }, [characters, filterMode]);
 
   const isRoleFilter = ROLE_CYCLE.includes(filterMode as CharacterRole);
 
@@ -153,31 +144,6 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
     }
     const idx = ROLE_CYCLE.indexOf(filterMode as CharacterRole);
     setFilterMode(idx === ROLE_CYCLE.length - 1 ? 'all' : ROLE_CYCLE[idx + 1]);
-  };
-
-  const handleToggleDeploy = (charId: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (!activeFormation) return;
-    onUiClick?.();
-    const exists = activeFormation.deployedIds.includes(charId);
-    const charName = characters.find((c) => c.id === charId)?.name ?? '';
-    if (exists) {
-      onUpdateFormation({
-        ...activeFormation,
-        deployedIds: activeFormation.deployedIds.filter((id) => id !== charId),
-      });
-      if (charName) showToast(`${charName} を出撃枠から外しました`);
-      return;
-    }
-    if (activeFormation.deployedIds.length >= MAX_DEPLOYED_COUNT) {
-      showToast(`出撃枠は最大${MAX_DEPLOYED_COUNT}人までです`);
-      return;
-    }
-    onUpdateFormation({
-      ...activeFormation,
-      deployedIds: [...activeFormation.deployedIds, charId],
-    });
-    if (charName) showToast(`${charName} を出撃枠に追加しました`);
   };
 
   const openEditor = (char: CharacterConfig) => {
@@ -257,14 +223,6 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
       leftVal: summary.byRole.tactician,
       rightVal: summary.avgStats.spd,
       title: '戦術人数 / 平均SPD',
-    },
-    {
-      key: 'dep',
-      color: '#46A6D9',
-      Icon: UserRoundCheck,
-      leftVal: summary.deployedCount,
-      rightVal: MAX_DEPLOYED_COUNT,
-      title: '出撃人数 / 上限',
     },
     {
       key: 'cus',
@@ -613,16 +571,6 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                 },
               },
               {
-                key: 'deployed' as const,
-                label: '出撃中',
-                active: filterMode === 'deployed',
-                Icon: UserRoundCheck,
-                onClick: () => {
-                  onUiClick?.();
-                  setFilterMode('deployed');
-                },
-              },
-              {
                 key: 'customized' as const,
                 label: '編集済',
                 active: filterMode === 'customized',
@@ -796,7 +744,6 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                       {displayedCharacters.map((char) => {
                         const colorMeta = CHARACTER_COLOR_MAP[char.color];
                         const roleMeta = ROLE_META[char.role];
-                        const isDeployed = deployedSet.has(char.id);
                         const customized = isCharacterCustomized(char);
                         const powerLv = Math.round(
                           (char.stats.hp + char.stats.atk + char.stats.def + char.stats.spd) / 4,
@@ -813,18 +760,15 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                                 openEditor(char);
                               }
                             }}
-                            className={[
-                              'group relative w-full h-full cursor-pointer transition-transform duration-150 hover:scale-[1.02] hover:z-20',
-                              isDeployed ? 'z-10' : 'opacity-82 hover:opacity-100',
-                            ].join(' ')}
+                            className="group relative w-full h-full cursor-pointer transition-transform duration-150 hover:scale-[1.02] hover:z-20"
                           >
                             {/* Ornate Gold / Bronze Frame */}
                             <div
                               className={[
                                 'w-full h-full p-[3px] rounded-[4px] relative overflow-hidden',
-                                isDeployed
-                                  ? 'bg-gradient-to-b from-[#FFF09A] via-[#E8AC22] to-[#B5740E] shadow-[0_0_12px_rgba(255,204,64,0.68),0_4px_12px_rgba(0,0,0,0.85)]'
-                                  : 'bg-gradient-to-b from-[#9E865C] via-[#6B5434] to-[#3B2D1B] shadow-[0_4px_10px_rgba(0,0,0,0.75)]',
+                                customized
+                                  ? 'bg-gradient-to-b from-[#FFF09A] via-[#E8AC22] to-[#B5740E] shadow-[0_0_12px_rgba(255,204,64,0.58),0_4px_12px_rgba(0,0,0,0.85)]'
+                                  : 'bg-gradient-to-b from-[#B99E70] via-[#7A603C] to-[#4A3822] shadow-[0_4px_10px_rgba(0,0,0,0.75)]',
                               ].join(' ')}
                             >
                               {/* Card Interior Artwork Canvas */}
@@ -862,8 +806,8 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                                   </div>
                                 </div>
 
-                                {/* Subtle inner gold corner ticks for ornate frame feel */}
-                                {isDeployed && (
+                                {/* Subtle inner gold corner ticks for customized frame feel */}
+                                {customized && (
                                   <div className="pointer-events-none absolute inset-[3px] rounded-[2px] border border-[#FFE894]/55" />
                                 )}
 
@@ -880,12 +824,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                                       Lv. {String(powerLv).padStart(2, '0')}
                                     </span>
                                   </div>
-                                  <div
-                                    className="text-[0.86cqw] font-black leading-[1.1] truncate drop-shadow-[0_2px_3px_rgba(0,0,0,1)]"
-                                    style={{
-                                      color: isDeployed ? '#FFE26A' : '#E2D2B4',
-                                    }}
-                                  >
+                                  <div className="text-[0.86cqw] font-black leading-[1.1] truncate text-[#FFE26A] drop-shadow-[0_2px_3px_rgba(0,0,0,1)]">
                                     {char.name}
                                   </div>
                                   <div className="text-[0.58cqw] font-bold text-[#F0E2C4]/90 truncate leading-tight mt-[0.12cqh] drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
@@ -895,11 +834,11 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                               </div>
                             </div>
 
-                            {/* Overlapping Top-Left Emblem/Number (mirrors golden 000 mark) */}
+                            {/* Overlapping Top-Left Emblem/Number */}
                             <div
                               className="pointer-events-none absolute -top-[0.45cqh] -left-[0.2cqw] z-20 font-num font-black italic text-[1.1cqw] leading-none tracking-[-0.06em] tabular-nums"
                               style={{
-                                color: isDeployed ? '#FFE880' : '#C8B084',
+                                color: customized ? '#FFE880' : '#E2CCA0',
                                 textShadow:
                                   '0 2px 0 #1C1208, 1px 0 0 #1C1208, -1px 0 0 #1C1208, 0 -1px 0 #1C1208, 0 0 8px rgba(255,200,50,0.6)',
                               }}
@@ -907,26 +846,6 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                               {customized ? '★' : ''}
                               {String(char.slotNumber).padStart(2, '0')}
                             </div>
-
-                            {/* Overlapping Top-Right Circular Badge (click toggles deploy!) */}
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleDeploy(char.id, e)}
-                              title={isDeployed ? '出撃中（クリックで外す）' : '未出撃（クリックで出撃に加える）'}
-                              aria-label={`${char.name}の出撃状態を切り替える`}
-                              className={[
-                                'absolute -top-[0.5cqh] -right-[0.28cqw] z-30 w-[2.1cqw] h-[2.1cqw] rounded-full border-[2px] flex items-center justify-center cursor-pointer transition-transform hover:scale-110 shadow-[0_2px_6px_rgba(0,0,0,0.88)]',
-                                isDeployed
-                                  ? 'bg-[#F8F1E1] border-[#1E140B] text-[#8F2117]'
-                                  : 'bg-[#2C221A] border-[#8A704B] text-[#C8B28E]',
-                              ].join(' ')}
-                            >
-                              {isDeployed ? (
-                                <Check className="w-[1.2cqw] h-[1.2cqw] stroke-[3]" />
-                              ) : (
-                                <Plus className="w-[1.05cqw] h-[1.05cqw]" />
-                              )}
-                            </button>
                           </div>
                         );
                       })}
@@ -949,7 +868,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
             activeTab="deck"
             activeDeckName={activeFormation?.name ?? '編成 #1'}
             activeDeckIcon={activeFormation?.icon ?? 'mon_dragon'}
-            activeDeckBadge={`出撃 ${summary.deployedCount}/${MAX_DEPLOYED_COUNT}`}
+            activeDeckBadge={`全${characters.length}人`}
             stats={stats}
             shortcutLabel="ホーム"
             shortcutIcon={<Sparkles className="w-[1.25cqw] h-[1.25cqw]" />}
@@ -968,7 +887,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                 {activeFormation?.name}（12人）
               </h1>
               <div className="text-[11px] font-bold text-[#C8A670] tabular-nums">
-                出撃 {summary.deployedCount}/{MAX_DEPLOYED_COUNT} · 編集済 {customizedCount}
+                全{characters.length}人 · 編集済 {customizedCount}
               </div>
             </div>
             <button
@@ -1006,7 +925,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
           <div className="grid grid-cols-3 gap-2">
             {displayedCharacters.map((char) => {
               const colorMeta = CHARACTER_COLOR_MAP[char.color];
-              const isDeployed = deployedSet.has(char.id);
+              const customized = isCharacterCustomized(char);
               const powerLv = Math.round(
                 (char.stats.hp + char.stats.atk + char.stats.def + char.stats.spd) / 4,
               );
@@ -1016,9 +935,9 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                   onClick={() => openEditor(char)}
                   className={[
                     'relative rounded-[4px] p-[2px] cursor-pointer',
-                    isDeployed
+                    customized
                       ? 'bg-gradient-to-b from-[#FFE688] to-[#B5740E]'
-                      : 'bg-[#5A4730]',
+                      : 'bg-[#6F583B]',
                   ].join(' ')}
                 >
                   <div
@@ -1029,21 +948,9 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-num text-[10px] font-black text-[#FFE880]">
+                        {customized ? '★' : ''}
                         {String(char.slotNumber).padStart(2, '0')}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleToggleDeploy(char.id, e)}
-                        className={[
-                          'w-5 h-5 rounded-full border flex items-center justify-center',
-                          isDeployed
-                            ? 'bg-[#F8F1E1] border-[#1E140B] text-[#8F2117]'
-                            : 'bg-[#2C221A] border-[#8A704B] text-[#C8B28E]',
-                        ].join(' ')}
-                        aria-label={`${char.name}の出撃切替`}
-                      >
-                        {isDeployed ? <Check className="w-3 h-3 stroke-[3]" /> : <Plus className="w-3 h-3" />}
-                      </button>
                     </div>
                     <div className="flex items-center justify-center my-auto">
                       <CardPictogram
@@ -1072,7 +979,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
           activeTab="deck"
           activeDeckName={activeFormation?.name ?? '編成 #1'}
           activeDeckIcon={activeFormation?.icon ?? 'mon_dragon'}
-          activeDeckBadge={`出撃 ${summary.deployedCount}/${MAX_DEPLOYED_COUNT}`}
+          activeDeckBadge={`全${characters.length}人`}
           stats={stats}
           shortcutLabel="ホーム"
           shortcutIcon={<Sparkles className="w-4 h-4" />}
@@ -1087,10 +994,10 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
           characters={characters}
           selectedCharacterId={editingCharId}
           deployedIds={activeFormation?.deployedIds ?? []}
+          showDeployControls={false}
           onSelectCharacter={(id) => setEditingCharId(id)}
           onSaveCharacter={(updated) => onUpdateCharacter(updated)}
           onResetCharacter={(id) => onResetCharacter(id)}
-          onToggleDeploy={(id) => handleToggleDeploy(id)}
           onClose={closeEditor}
           onUiClick={onUiClick}
         />
@@ -1111,9 +1018,9 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
             <div className="space-y-3">
               <div className={`${PARCHMENT_INSET_CLASS} p-3 grid grid-cols-2 gap-2.5 text-[12px]`}>
                 <div>
-                  <span className="font-bold text-[#5A4A38]">出撃人数：</span>
+                  <span className="font-bold text-[#5A4A38]">登録人数：</span>
                   <span className="font-num font-black text-[#1A1410] tabular-nums">
-                    {summary.deployedCount} / {MAX_DEPLOYED_COUNT}人
+                    {characters.length}人（編集済 {customizedCount}人）
                   </span>
                 </div>
                 <div>
@@ -1123,27 +1030,21 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                   </span>
                 </div>
               </div>
-              <div className={`${PARCHMENT_INSET_CLASS} p-3 space-y-2`}>
-                <div className="text-[11px] font-black text-[#3C3126]">出撃メンバー一覧</div>
-                {characters.filter((c) => deployedSet.has(c.id)).length === 0 ? (
-                  <p className="text-[12px] text-[#5A4A38] font-bold">出撃メンバーが未選択です。</p>
-                ) : (
-                  characters
-                    .filter((c) => deployedSet.has(c.id))
-                    .map((c) => (
-                      <div
-                        key={c.id}
-                        className="flex items-center justify-between text-[12px] border-b border-[#D2C3AB] pb-1 last:border-b-0 last:pb-0"
-                      >
-                        <span className="font-black text-[#1A1410]">
-                          {String(c.slotNumber).padStart(2, '0')} {c.name}（{ROLE_META[c.role].shortLabel}）
-                        </span>
-                        <span className="font-num font-bold text-[#3C3126] tabular-nums">
-                          {SKILL_MAP[c.skillId]?.name} · カード {c.skillCardIds.length}/{MAX_SKILL_DECK_SIZE}
-                        </span>
-                      </div>
-                    ))
-                )}
+              <div className={`${PARCHMENT_INSET_CLASS} p-3 space-y-2 max-h-[260px] overflow-y-auto`}>
+                <div className="text-[11px] font-black text-[#3C3126]">キャラクター一覧（全{characters.length}人）</div>
+                {characters.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between text-[12px] border-b border-[#D2C3AB] pb-1 last:border-b-0 last:pb-0"
+                  >
+                    <span className="font-black text-[#1A1410]">
+                      {String(c.slotNumber).padStart(2, '0')} {c.name}（{ROLE_META[c.role].shortLabel}）
+                    </span>
+                    <span className="font-num font-bold text-[#3C3126] tabular-nums">
+                      {SKILL_MAP[c.skillId]?.name} · カード {c.skillCardIds.length}/{MAX_SKILL_DECK_SIZE}
+                    </span>
+                  </div>
+                ))}
               </div>
               <button
                 type="button"
@@ -1172,9 +1073,8 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
             <div className="space-y-3 text-[12px] text-[#2A2018] leading-relaxed font-medium">
               <div className={`${PARCHMENT_INSET_CLASS} p-3 space-y-1.5`}>
                 <p>・各カードをクリックすると、名前・肩書き・役割・カラー・アイコン・スキルカード（最大{MAX_SKILL_DECK_SIZE}枚）・パッシブスキル・ステータスを編集できます。</p>
-                <p>・カード右上の丸アイコンをクリックすると、出撃状態（最大{MAX_DEPLOYED_COUNT}人）をその場で切り替えられます。</p>
-                <p>・左側の8つの編成スロット（編成 #1〜#8）で複数の編成を保存・複製できます。</p>
-                <p>・右側の「STAT | AVG」パネルでは、現在の編成の役割人数と平均ステータスを確認できます。</p>
+                <p>・出撃メンバーの選択は、バトルモード選択後の出撃準備画面で行います。</p>
+                <p>・右側の「STAT | AVG」パネルでは、全12人の役割人数と平均ステータスを確認できます。</p>
               </div>
               <button
                 type="button"

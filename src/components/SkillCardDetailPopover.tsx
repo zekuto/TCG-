@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, Shield, Swords, Zap } from 'lucide-react';
+import { Heart, Shield, Swords, X, Zap } from 'lucide-react';
 import type { SkillCardDef } from '../game/skillCards';
 import { ROLE_META, type CharacterRole } from '../game/characters';
 import { CardPictogram } from '../game/pictograms';
@@ -7,6 +7,8 @@ import { CardPictogram } from '../game/pictograms';
 export interface CardDetailPreviewState {
   card: SkillCardDef;
   rect: DOMRect;
+  mode: 'hover' | 'pinned';
+  sourceKey?: string;
 }
 
 const ROLE_COLORS: Record<
@@ -25,7 +27,7 @@ const RARITY_COLOR: Record<SkillCardDef['rarity'], string> = {
   SR: '#FFE074',
 };
 
-const LONG_PRESS_MS = 1000;
+const HOVER_DELAY_MS = 1500;
 
 export function getCardNumericSummary(card: SkillCardDef): {
   label: string;
@@ -59,24 +61,35 @@ export function getCardNumericSummary(card: SkillCardDef): {
       }`,
     };
   }
-  const hitSuffix = card.hits > 1 ? ` ×${card.hits}（計${card.powerMin * card.hits}〜${card.powerMax * card.hits}）` : '';
+  const hitSuffix =
+    card.hits > 1 ? ` ×${card.hits}（計${card.powerMin * card.hits}〜${card.powerMax * card.hits}）` : '';
   return {
     label: card.id === 'sc_command' ? '威力/全体強化' : '威力',
     range: `${card.powerMin}〜${card.powerMax}${hitSuffix}`,
   };
 }
 
+export interface BindCardDetailOptions {
+  sourceKey?: string;
+  disableClick?: boolean;
+  stopPropagation?: boolean;
+}
+
 export function useCardDetailPreview() {
   const [preview, setPreview] = useState<CardDetailPreviewState | null>(null);
   const timerRef = useRef<number | null>(null);
-  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const previewRef = useRef<CardDetailPreviewState | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  useEffect(() => {
+    previewRef.current = preview;
+  }, [preview]);
 
   const cancelTimer = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    pointerStartRef.current = null;
   }, []);
 
   const hideDetail = useCallback(() => {
@@ -84,65 +97,128 @@ export function useCardDetailPreview() {
     setPreview(null);
   }, [cancelTimer]);
 
-  const showByHover = useCallback((card: SkillCardDef, el: HTMLElement | null) => {
-    if (!el) return;
-    setPreview({ card, rect: el.getBoundingClientRect() });
-  }, []);
+  const showPinned = useCallback(
+    (card: SkillCardDef, el: HTMLElement | null, sourceKey?: string) => {
+      if (!el) return;
+      cancelTimer();
+      const rect = el.getBoundingClientRect();
+      setPreview((prev) => {
+        if (
+          prev &&
+          prev.mode === 'pinned' &&
+          prev.card.id === card.id &&
+          ((sourceKey && prev.sourceKey === sourceKey) ||
+            (!sourceKey &&
+              !prev.sourceKey &&
+              Math.abs(prev.rect.left - rect.left) < 8 &&
+              Math.abs(prev.rect.top - rect.top) < 8))
+        ) {
+          return null;
+        }
+        return { card, rect, mode: 'pinned', sourceKey };
+      });
+    },
+    [cancelTimer],
+  );
+
+  const startHoverTimer = useCallback(
+    (card: SkillCardDef, el: HTMLElement | null, sourceKey?: string) => {
+      if (!el) return;
+      cancelTimer();
+      // Do not replace an already pinned card detail on hover
+      if (previewRef.current?.mode === 'pinned') return;
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        if (previewRef.current?.mode === 'pinned') return;
+        if (!el.isConnected) return;
+        setPreview({
+          card,
+          rect: el.getBoundingClientRect(),
+          mode: 'hover',
+          sourceKey,
+        });
+      }, HOVER_DELAY_MS);
+    },
+    [cancelTimer],
+  );
 
   const getBindProps = useCallback(
-    (card: SkillCardDef) => ({
+    (card: SkillCardDef, options?: BindCardDetailOptions) => ({
+      'data-card-detail-trigger': 'true',
       onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
-        showByHover(card, e.currentTarget);
+        startHoverTimer(card, e.currentTarget, options?.sourceKey);
       },
       onMouseLeave: () => {
-        hideDetail();
-      },
-      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-        if (e.pointerType === 'mouse') return;
         cancelTimer();
-        const el = e.currentTarget;
-        pointerStartRef.current = { x: e.clientX, y: e.clientY };
-        timerRef.current = window.setTimeout(() => {
-          setPreview({ card, rect: el.getBoundingClientRect() });
-          timerRef.current = null;
-        }, LONG_PRESS_MS);
+        setPreview((prev) => (prev && prev.mode === 'hover' ? null : prev));
       },
-      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-        if (!pointerStartRef.current) return;
-        const dx = Math.abs(e.clientX - pointerStartRef.current.x);
-        const dy = Math.abs(e.clientY - pointerStartRef.current.y);
-        if (dx > 10 || dy > 10) cancelTimer();
-      },
-      onPointerUp: () => {
-        cancelTimer();
-      },
-      onPointerCancel: () => {
-        cancelTimer();
-      },
+      onClick: options?.disableClick
+        ? undefined
+        : (e: React.MouseEvent<HTMLElement>) => {
+            if (options?.stopPropagation) e.stopPropagation();
+            if (suppressNextClickRef.current) {
+              suppressNextClickRef.current = false;
+              return;
+            }
+            showPinned(card, e.currentTarget, options?.sourceKey);
+          },
     }),
-    [cancelTimer, hideDetail, showByHover],
+    [cancelTimer, showPinned, startHoverTimer],
   );
+
+  // Dismiss pinned popover on outside tap/click or Escape
+  useEffect(() => {
+    if (!preview || preview.mode !== 'pinned') return;
+    const onDocPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-card-detail-popover="true"]')) return;
+      if (target.closest('[data-card-detail-trigger="true"]')) return;
+      hideDetail();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') hideDetail();
+    };
+    document.addEventListener('pointerdown', onDocPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onDocPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [preview, hideDetail]);
 
   useEffect(() => cancelTimer, [cancelTimer]);
 
-  return { preview, hideDetail, cancelTimer, getBindProps };
+  return {
+    preview,
+    hideDetail,
+    showPinned,
+    startHoverTimer,
+    cancelTimer,
+    getBindProps,
+  };
 }
 
 interface SkillCardDetailPopoverProps {
   preview: CardDetailPreviewState | null;
+  onClose?: () => void;
 }
 
-export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({ preview }) => {
+export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({
+  preview,
+  onClose,
+}) => {
   if (!preview) return null;
-  const { card, rect } = preview;
+  const { card, rect, mode } = preview;
   const roleMeta = ROLE_META[card.role];
   const theme = ROLE_COLORS[card.role];
   const numeric = getCardNumericSummary(card);
+  const isPinned = mode === 'pinned';
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-  const popoverWidth = Math.min(268, vw - 24);
-  const estHeight = 196;
+  const popoverWidth = Math.min(276, vw - 24);
+  const estHeight = 204;
 
   // Position above card by default; fall back below if near top edge
   const spaceAbove = rect.top;
@@ -155,7 +231,11 @@ export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({ 
 
   return (
     <div
-      className="pointer-events-none fixed z-[90] rounded-[6px] border-2 bg-[#0D1117]/97 shadow-[0_16px_40px_rgba(0,0,0,0.88)] p-3 text-[#F4F1EA]"
+      data-card-detail-popover="true"
+      className={[
+        'fixed z-[90] rounded-[6px] border-2 bg-[#0D1117]/97 shadow-[0_16px_40px_rgba(0,0,0,0.88)] p-3 text-[#F4F1EA]',
+        isPinned ? 'pointer-events-auto' : 'pointer-events-none',
+      ].join(' ')}
       style={{
         left,
         top,
@@ -177,12 +257,27 @@ export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({ 
             <span className="text-[14px] font-black text-[#FFF4DC] truncate leading-tight">
               {card.name}
             </span>
-            <span
-              className="font-num text-[11px] font-black shrink-0"
-              style={{ color: RARITY_COLOR[card.rarity] }}
-            >
-              {card.rarity}
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className="font-num text-[11px] font-black"
+                style={{ color: RARITY_COLOR[card.rarity] }}
+              >
+                {card.rarity}
+              </span>
+              {isPinned && onClose && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/22 text-[#E6DEC8] flex items-center justify-center cursor-pointer"
+                  aria-label="詳細を閉じる"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-1.5 mt-1">
             <span

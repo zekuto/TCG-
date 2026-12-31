@@ -1113,8 +1113,8 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                       ショートカットキー
                     </h3>
                     {[
-                      ['カード使用', 'ダブルクリック / ダブルタップ'],
-                      ['詳細確認', 'クリック / 長押し'],
+                      ['カード使用', 'ドラッグ＆ドロップ'],
+                      ['詳細確認', 'タップ / 1.5秒ホバー'],
                       ['設定を閉じる', 'Esc'],
                     ].map(([k, v]) => (
                       <div
@@ -1328,11 +1328,11 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                   <div className="space-y-2 text-[12px] font-bold text-[#1A1410]">
                     <div className="flex justify-between border-b border-[#3D3124]/30 pb-1">
                       <span>カード使用</span>
-                      <span>ダブルタップ</span>
+                      <span>ドラッグ＆ドロップ</span>
                     </div>
                     <div className="flex justify-between border-b border-[#3D3124]/30 pb-1">
                       <span>詳細確認</span>
-                      <span>タップ / 長押し</span>
+                      <span>タップ / 1.5秒ホバー</span>
                     </div>
                   </div>
                   <button

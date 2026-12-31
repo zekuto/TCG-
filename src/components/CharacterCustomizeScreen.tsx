@@ -54,11 +54,12 @@ import { SkillCardDetailPopover, useCardDetailPreview } from './SkillCardDetailP
 interface CharacterCustomizeScreenProps {
   characters: CharacterConfig[];
   selectedCharacterId: string;
-  deployedIds: string[];
+  deployedIds?: string[];
+  showDeployControls?: boolean;
   onSelectCharacter: (id: string) => void;
   onSaveCharacter: (updated: CharacterConfig) => void;
   onResetCharacter: (characterId: string) => void;
-  onToggleDeploy: (characterId: string) => void;
+  onToggleDeploy?: (characterId: string) => void;
   onClose: () => void;
   onUiClick?: () => void;
 }
@@ -93,7 +94,8 @@ const QUICK_STAT_PRESETS: Array<{ label: string; stats: CharacterStats }> = [
 export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> = ({
   characters,
   selectedCharacterId,
-  deployedIds,
+  deployedIds = [],
+  showDeployControls = true,
   onSelectCharacter,
   onSaveCharacter,
   onResetCharacter,
@@ -436,6 +438,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
   };
 
   const handleDeployToggle = () => {
+    if (!onToggleDeploy) return;
     onUiClick?.();
     if (!isDeployed && deployedIds.length >= MAX_DEPLOYED_COUNT) {
       showToast(`出撃枠は最大${MAX_DEPLOYED_COUNT}人までです`);
@@ -853,10 +856,10 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
               })}
             </div>
             <div className="mt-[0.5cqh] text-center text-[0.56cqw] font-bold text-[#8FA4B5] shrink-0">
-              D&amp;Dで追加・入替・外す（ホバー／長押し1秒で詳細）
+              D&amp;Dで追加・入替・外す（タップ／1.5秒ホバーで詳細）
             </div>
 
-            {/* Bottom 2 Tapered Antique-Gold Action Buttons */}
+            {/* Bottom Tapered Antique-Gold Action Button(s) */}
             <div className="mt-[1.6cqh] flex flex-col items-center gap-[0.85cqh] shrink-0">
               <button
                 type="button"
@@ -873,13 +876,15 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                 )}
                 <span>{hasUnsavedChanges ? '設定を保存（未保存）' : '設定を保存'}</span>
               </button>
-              <button
-                type="button"
-                onClick={handleDeployToggle}
-                className="w-[74%] py-[0.85cqh] rounded-[2px] border border-[#D4B172] bg-gradient-to-r from-[#161410] via-[#3A301F] to-[#161410] hover:brightness-120 text-[#EED9B0] text-[0.9cqw] font-black tracking-[0.08em] cursor-pointer transition-all whitespace-nowrap"
-              >
-                {isDeployed ? '出撃から外す' : '出撃に装着'}
-              </button>
+              {showDeployControls && onToggleDeploy && (
+                <button
+                  type="button"
+                  onClick={handleDeployToggle}
+                  className="w-[74%] py-[0.85cqh] rounded-[2px] border border-[#D4B172] bg-gradient-to-r from-[#161410] via-[#3A301F] to-[#161410] hover:brightness-120 text-[#EED9B0] text-[0.9cqw] font-black tracking-[0.08em] cursor-pointer transition-all whitespace-nowrap"
+                >
+                  {isDeployed ? '出撃から外す' : '出撃に装着'}
+                </button>
+              )}
             </div>
           </section>
 
@@ -1478,7 +1483,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                     >
                       {c.name}
                     </div>
-                    {dep && (
+                    {showDeployControls && dep && (
                       <span
                         title="出撃中"
                         className="absolute top-[0.25cqh] right-[0.25cqw] w-[0.42cqw] h-[0.42cqw] rounded-full bg-[#FFE074]"
@@ -1583,10 +1588,16 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                       <span className="font-num text-[#DFB6FF] tabular-nums">{draft.stats.spd}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#9AA8B5]">状態</span>
-                      <span className={isDeployed ? 'text-[#6CE0D4]' : 'text-[#C8BEB0]'}>
-                        {isDeployed ? '出撃中' : '待機'}
-                      </span>
+                      <span className="text-[#9AA8B5]">{showDeployControls ? '状態' : '番号'}</span>
+                      {showDeployControls ? (
+                        <span className={isDeployed ? 'text-[#6CE0D4]' : 'text-[#C8BEB0]'}>
+                          {isDeployed ? '出撃中' : '待機'}
+                        </span>
+                      ) : (
+                        <span className="font-num text-[#E8DAC0] tabular-nums">
+                          NO.{String(draft.slotNumber).padStart(2, '0')}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[#9AA8B5]">編集</span>
@@ -1635,7 +1646,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                         'rounded-[2px] border flex flex-col items-center justify-center p-[0.18cqw] cursor-pointer transition-all relative overflow-hidden',
                         active
                           ? 'border-[#6CE0D4] bg-[#16363E] shadow-[0_0_8px_rgba(108,224,212,0.6)]'
-                          : dep
+                          : showDeployControls && dep
                           ? 'border-[#C9A465] bg-[#1A1610] hover:border-[#FFE08A]'
                           : 'border-[#2E404E] bg-[#0D131A] hover:border-[#7EA4BE]',
                       ].join(' ')}
@@ -1823,7 +1834,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                   })}
                 </div>
                 <div className="text-center text-[10px] font-bold text-[#8FA4B5]">
-                  D&amp;Dで追加・入替・外す（長押し1秒で詳細）
+                  D&amp;Dで追加・入替・外す（タップで詳細）
                 </div>
               </div>
 
@@ -2028,13 +2039,15 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
           >
             初期化
           </button>
-          <button
-            type="button"
-            onClick={handleDeployToggle}
-            className="flex-1 py-2 rounded-[2px] border border-[#6CE0D4] bg-[#122D36] text-[12px] font-black text-[#C4FFF8]"
-          >
-            {isDeployed ? '出撃から外す' : '出撃に加える'}
-          </button>
+          {showDeployControls && onToggleDeploy && (
+            <button
+              type="button"
+              onClick={handleDeployToggle}
+              className="flex-1 py-2 rounded-[2px] border border-[#6CE0D4] bg-[#122D36] text-[12px] font-black text-[#C4FFF8]"
+            >
+              {isDeployed ? '出撃から外す' : '出撃に加える'}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleSave}
@@ -2108,8 +2121,8 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
           </div>
         </div>
       )}
-      {/* ===== Card Detail Hover / 1s Long-Press Popover ===== */}
-      <SkillCardDetailPopover preview={cardDetail.preview} />
+      {/* ===== Card Detail Tap / 1.5s Hover Popover ===== */}
+      <SkillCardDetailPopover preview={cardDetail.preview} onClose={cardDetail.hideDetail} />
     </div>
   );
 };

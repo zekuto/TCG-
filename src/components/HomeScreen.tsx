@@ -525,7 +525,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   編成
                 </div>
                 <div className="text-[0.76cqw] font-bold text-[#D9C79E]/88 truncate mt-[0.25cqh] tabular-nums">
-                  {activeFormation?.name} · 出撃 {activeFormation?.deployedIds.length ?? 0}/{MAX_DEPLOYED_COUNT}
+                  {activeFormation?.name} · 全{characters.length}人
                 </div>
               </div>
               <div className="relative z-10 flex items-center justify-center gap-[0.45cqw]">
