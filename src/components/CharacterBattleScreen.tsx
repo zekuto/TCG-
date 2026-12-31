@@ -20,7 +20,30 @@ import {
   SKILL_MAP,
   getDefaultCharacters,
 } from '../game/characters';
-import { SKILL_CARDS, SKILL_CARD_MAP, SkillCardDef } from '../game/skillCards';
+import {
+  AEGIS_TEAM_RATIO,
+  ATTACK_ATK_RATIO,
+  ATTACK_DEF_RATIO,
+  CHEER_ATK_BUFF,
+  COMMAND_ATK_BUFF,
+  HEAL_POWER_MULT,
+  HEAL_SPD_RATIO,
+  MAX_ATK_BUFF,
+  MIN_AEGIS_SHIELD,
+  MIN_ATTACK_DAMAGE,
+  MIN_HEAL_GAIN,
+  MIN_SHIELD_GAIN,
+  SANCTUARY_FLAT_SHIELD,
+  SANCTUARY_TEAM_RATIO,
+  SHIELD_DEF_RATIO,
+  SHIELD_POWER_MULT,
+  SKILL_CARDS,
+  SKILL_CARD_MAP,
+  SkillCardDef,
+  SkillCardRarity,
+  THRUST_DEF_RATIO,
+  getCardDisplayRange,
+} from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
 import { sound } from '../game/sound';
 import { PARCHMENT_BTN_STYLE, PARCHMENT_INSET_CLASS, ParchmentModalFrame } from './ParchmentFrame';
@@ -51,7 +74,7 @@ interface UnitCardZone {
   pool: SkillCardDef[];
   deck: SkillCardDef[];
   hand: HandCard[];
-  discard: number;
+  discard: SkillCardDef[];
 }
 
 interface FloatingText {
@@ -100,57 +123,73 @@ interface CharacterBattleScreenProps {
 
 const MAX_AP = 6;
 const TURN_AP = 4;
-const STARTING_HAND_PER_UNIT = 3;
-const MAX_HAND_PER_UNIT = 5;
+const STARTING_HAND_PER_UNIT = 4;
+const MAX_HAND_PER_UNIT = 7; // 手札上限は8枚未満
 const DRAW_PER_TURN = 1;
 const DRAG_THRESHOLD_PX = 8;
 
 const ALLY_AOE_CARD_IDS = new Set(['sc_aegis', 'sc_sanctuary', 'sc_cheer']);
 
-function getCardTargetMode(card: SkillCardDef): 'enemy_single' | 'ally_aoe' | 'ally_single' {
+function getCardTargetMode(
+  card: SkillCardDef,
+): 'enemy_single' | 'ally_aoe' | 'ally_lowest' | 'self' {
   if (card.role === 'attacker' || card.role === 'tactician') return 'enemy_single';
   if (ALLY_AOE_CARD_IDS.has(card.id)) return 'ally_aoe';
-  return 'ally_single';
+  if (card.role === 'defender') return 'self';
+  return 'ally_lowest';
 }
 
-// Matches original parchment TCG card palette
-const CARD_PAPER_STYLE: Record<
-  CharacterRole,
-  {
-    primary: string;
-    soft: string;
-    border: string;
-    text: string;
-    typeLabel: string;
-  }
+function getLowestHpRatioUnit(units: BattleUnit[]): BattleUnit | undefined {
+  return units
+    .filter((u) => u.hp > 0)
+    .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+}
+
+// Matches CharacterCustomizeScreen dark glowing card palette
+const RARITY_COLOR: Record<SkillCardRarity, string> = {
+  N: '#C8BFA8',
+  R: '#72C2F0',
+  SR: '#FFE07A',
+};
+
+const ROLE_GLOW: Record<
+  CharacterRole | 'any',
+  { border: string; bg: string; text: string; short: string; typeLabel: string }
 > = {
   attacker: {
-    primary: '#C2412D',
-    soft: '#F4DFDA',
-    border: '#B84634',
-    text: '#8D2818',
+    border: '#D94D43',
+    bg: 'rgba(130, 32, 26, 0.45)',
+    text: '#FF9E92',
+    short: '攻',
     typeLabel: '攻撃',
   },
   defender: {
-    primary: '#1D6F72',
-    soft: '#DAEBEB',
-    border: '#257679',
-    text: '#134B4E',
+    border: '#3E8EC4',
+    bg: 'rgba(24, 72, 112, 0.45)',
+    text: '#93D4FF',
+    short: '防',
     typeLabel: '防御',
   },
   supporter: {
-    primary: '#2F7A4D',
-    soft: '#DCEEE2',
-    border: '#348253',
-    text: '#1B4E30',
+    border: '#54C268',
+    bg: 'rgba(26, 98, 48, 0.45)',
+    text: '#A2F5AE',
+    short: '支',
     typeLabel: '支援',
   },
   tactician: {
-    primary: '#B7791F',
-    soft: '#F4EAD2',
-    border: '#B7791F',
-    text: '#7D5112',
+    border: '#9D5CD9',
+    bg: 'rgba(72, 34, 118, 0.45)',
+    text: '#DFB6FF',
+    short: '戦',
     typeLabel: '戦術',
+  },
+  any: {
+    border: '#C9A86A',
+    bg: 'rgba(92, 68, 32, 0.45)',
+    text: '#FFE09E',
+    short: '汎',
+    typeLabel: '汎用',
   },
 };
 
@@ -273,21 +312,27 @@ function buildUnitPool(unit: BattleUnit): SkillCardDef[] {
   return cards.length > 0 ? cards : [SKILL_CARDS[0]];
 }
 
+function sortHandByCost(hand: HandCard[]): HandCard[] {
+  return [...hand].sort((a, b) => {
+    if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+    if (a.card.id !== b.card.id) return a.card.id.localeCompare(b.card.id);
+    return a.uid.localeCompare(b.uid);
+  });
+}
+
 function drawIntoZone(zone: UnitCardZone, count: number): UnitCardZone {
-  let nextDeck = [...zone.deck];
+  const nextDeck = [...zone.deck];
   const nextHand = [...zone.hand];
   for (let i = 0; i < count; i += 1) {
     if (nextHand.length >= MAX_HAND_PER_UNIT) break;
-    if (nextDeck.length === 0) {
-      nextDeck = shuffle(zone.pool.length > 0 ? zone.pool : [SKILL_CARDS[0]]);
-    }
+    if (nextDeck.length === 0) break;
     const drawn = nextDeck.shift();
     if (drawn) {
       handUidCounter += 1;
       nextHand.push({ uid: `hc_${handUidCounter}`, card: drawn });
     }
   }
-  return { ...zone, deck: nextDeck, hand: nextHand };
+  return { ...zone, deck: nextDeck, hand: sortHandByCost(nextHand) };
 }
 
 function createInitialUnitZone(unit: BattleUnit): UnitCardZone {
@@ -296,9 +341,35 @@ function createInitialUnitZone(unit: BattleUnit): UnitCardZone {
     pool,
     deck: shuffle(pool),
     hand: [],
-    discard: 0,
+    discard: [],
   };
   return drawIntoZone(emptyZone, STARTING_HAND_PER_UNIT);
+}
+
+function recycleEmptyDecksForUnits(
+  zones: Record<string, UnitCardZone>,
+  units: BattleUnit[],
+): {
+  nextZones: Record<string, UnitCardZone>;
+  recycled: Array<{ unit: BattleUnit; count: number }>;
+} {
+  const nextZones: Record<string, UnitCardZone> = { ...zones };
+  const recycled: Array<{ unit: BattleUnit; count: number }> = [];
+  for (const u of units) {
+    if (u.hp <= 0) continue;
+    const z = nextZones[u.uid];
+    if (!z) continue;
+    if (z.deck.length === 0 && z.discard.length > 0) {
+      const count = z.discard.length;
+      nextZones[u.uid] = {
+        ...z,
+        deck: shuffle(z.discard),
+        discard: [],
+      };
+      recycled.push({ unit: u, count });
+    }
+  }
+  return { nextZones, recycled };
 }
 
 function drawForUnits(
@@ -347,6 +418,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
   const [hitUid, setHitUid] = useState<string | null>(null);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
   const [dragState, setDragState] = useState<CardDragState | null>(null);
+  const [hoveredHandUid, setHoveredHandUid] = useState<string | null>(null);
 
   const isMenuOpen = showMenu || showSettings;
   const cardDetail = useCardDetailPreview();
@@ -438,34 +510,41 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
     setDragState(null);
 
     const initialAllies = playerCharacters.map((c, i) => createUnit(c, 'player', i));
-    const hasCalmVeil = initialAllies.some((u) => u.config.skillId === 'calm_veil');
-    const hasHymn = initialAllies.some((u) => u.config.skillId === 'battle_hymn');
-    const hasOrder = initialAllies.some((u) => u.config.skillId === 'keen_order');
+    const allyCalmVeilCount = initialAllies.filter((u) => u.config.skillId === 'calm_veil').length;
+    const allyHymnCount = initialAllies.filter((u) => u.config.skillId === 'battle_hymn').length;
+    const allyOrderCount = initialAllies.filter((u) => u.config.skillId === 'keen_order').length;
     const boostedAllies = initialAllies.map((u) => ({
       ...u,
-      shield: u.shield + (hasCalmVeil ? 8 : 0),
-      atk: u.atk + (hasHymn ? 4 : 0),
+      shield: u.shield + allyCalmVeilCount * 8,
+      atk: u.atk + allyHymnCount * 4,
     }));
 
     const enemyConfigs = buildEnemySquad(mode);
     const initialEnemies = enemyConfigs.map((c, i) => createUnit(c, 'enemy', i));
+    const enemyCalmVeilCount = initialEnemies.filter((u) => u.config.skillId === 'calm_veil').length;
+    const enemyHymnCount = initialEnemies.filter((u) => u.config.skillId === 'battle_hymn').length;
+    const boostedEnemies = initialEnemies.map((u) => ({
+      ...u,
+      shield: u.shield + enemyCalmVeilCount * 8,
+      atk: u.atk + enemyHymnCount * 4,
+    }));
 
     const initialZones: Record<string, UnitCardZone> = {};
     for (const u of boostedAllies) {
       initialZones[u.uid] = createInitialUnitZone(u);
     }
-    for (const u of initialEnemies) {
+    for (const u of boostedEnemies) {
       initialZones[u.uid] = createInitialUnitZone(u);
     }
 
-    const startAp = Math.min(MAX_AP, TURN_AP + (hasOrder ? 1 : 0));
+    const startAp = Math.min(MAX_AP, TURN_AP + allyOrderCount);
 
     alliesRef.current = boostedAllies;
-    enemiesRef.current = initialEnemies;
+    enemiesRef.current = boostedEnemies;
     unitZonesRef.current = initialZones;
 
     setAllies(boostedAllies);
-    setEnemies(initialEnemies);
+    setEnemies(boostedEnemies);
     setUnitZones(initialZones);
     setTurn(1);
     setPhase('player');
@@ -545,15 +624,17 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           oppTeam.find((u) => u.hp > 0);
         if (!target) return { nextAllies, nextEnemies };
 
-        const atkBonus = Math.round((actor.atk + actor.atkBuff) * 0.28);
-        const defMitigation = Math.round(target.def * (card.id === 'sc_thrust' ? 0.08 : 0.16));
+        const atkBonus = Math.round((actor.atk + actor.atkBuff) * ATTACK_ATK_RATIO);
+        const defMitigation = Math.round(
+          target.def * (card.id === 'sc_thrust' ? THRUST_DEF_RATIO : ATTACK_DEF_RATIO),
+        );
         const crimsonBonus = actor.config.skillId === 'crimson_surge' && card.role === 'attacker' ? 4 : 0;
         const sightBonus = actor.config.skillId === 'sight_shift' && Math.random() < 0.35 ? 6 : 0;
         const resolveMult =
           target.config.skillId === 'stone_resolve' && target.hp <= target.maxHp * 0.5 ? 0.78 : 1;
 
         const dmg = Math.max(
-          4,
+          MIN_ATTACK_DAMAGE,
           Math.round((rawPower + atkBonus + crimsonBonus + sightBonus - defMitigation) * resolveMult),
         );
 
@@ -565,7 +646,10 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         if (actorRef && actorRef.atkBuff > 0) actorRef.atkBuff = 0;
         if (card.id === 'sc_command' && actorRef) {
           ownTeam.forEach((u) => {
-            if (u.hp > 0) u.atkBuff = Math.min(18, u.atkBuff + 6);
+            if (u.hp > 0) {
+              u.atkBuff = Math.min(MAX_ATK_BUFF, u.atkBuff + COMMAND_ATK_BUFF);
+              spawnFloat(u.uid, `ATK+${COMMAND_ATK_BUFF}`, 'buff');
+            }
           });
         }
 
@@ -574,10 +658,14 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         spawnFloat(target.uid, absorbed > 0 ? `-${dmg} (盾${absorbed})` : `-${dmg}`, 'damage');
         sound.attack(card.cost + 1);
 
-        const suffix =
+        const baseSuffix =
           target.hp === 0
             ? `→ ${target.config.name}に${dmg}（撃破！）`
             : `→ ${target.config.name}に${dmg}`;
+        const suffix =
+          card.id === 'sc_command'
+            ? `${baseSuffix}・味方全体にATK+${COMMAND_ATK_BUFF}`
+            : baseSuffix;
         if (target.hp === 0) {
           window.setTimeout(() => sound.destroy(), 140);
         }
@@ -587,9 +675,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           textAfter: suffix,
         });
       } else if (card.role === 'defender') {
-        const shieldGain = Math.max(6, Math.round(rawPower * 1.6 + actor.def * 0.22));
+        const shieldGain = Math.max(
+          MIN_SHIELD_GAIN,
+          Math.round(rawPower * SHIELD_POWER_MULT) + Math.round(actor.def * SHIELD_DEF_RATIO),
+        );
         if (card.id === 'sc_aegis') {
-          const teamShield = Math.max(5, Math.round(shieldGain * 0.78));
+          const teamShield = Math.max(MIN_AEGIS_SHIELD, Math.round(shieldGain * AEGIS_TEAM_RATIO));
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
               u.shield += teamShield;
@@ -602,37 +693,33 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
             textBefore: actor.config.name,
             textAfter: suffix,
           });
-        } else {
-          const target =
-            (targetUid ? ownTeam.find((u) => u.uid === targetUid && u.hp > 0) : undefined) ??
-            actorRef;
-          if (target) {
-            target.shield += shieldGain;
-            spawnFloat(target.uid, `盾+${shieldGain}`, 'shield');
-            const suffix =
-              target.uid === actor.uid
-                ? `→ 盾+${shieldGain}`
-                : `→ ${target.config.name}に盾+${shieldGain}`;
-            pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
-              cardId: card.id,
-              textBefore: actor.config.name,
-              textAfter: suffix,
-            });
-          }
+        } else if (actorRef) {
+          // sc_guard / sc_parry / sc_iron_wall strictly target self
+          actorRef.shield += shieldGain;
+          spawnFloat(actorRef.uid, `盾+${shieldGain}`, 'shield');
+          const suffix = `→ 自身に盾+${shieldGain}`;
+          pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
+            cardId: card.id,
+            textBefore: actor.config.name,
+            textAfter: suffix,
+          });
         }
         sound.mana();
       } else {
-        const healGain = Math.max(6, Math.round(rawPower * 1.7 + actor.spd * 0.14));
+        const healGain = Math.max(
+          MIN_HEAL_GAIN,
+          Math.round(rawPower * HEAL_POWER_MULT) + Math.round(actor.spd * HEAL_SPD_RATIO),
+        );
         if (card.id === 'sc_sanctuary') {
+          const h = Math.round(healGain * SANCTUARY_TEAM_RATIO);
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
-              const h = Math.round(healGain * 0.75);
               u.hp = Math.min(u.maxHp, u.hp + h);
-              u.shield += 6;
-              spawnFloat(u.uid, `+${h}`, 'heal');
+              u.shield += SANCTUARY_FLAT_SHIELD;
+              spawnFloat(u.uid, `+${h} 盾+${SANCTUARY_FLAT_SHIELD}`, 'heal');
             }
           });
-          const suffix = '→ 全体を回復＆盾+6';
+          const suffix = `→ 全体を+${h}回復＆盾+${SANCTUARY_FLAT_SHIELD}`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
             textBefore: actor.config.name,
@@ -641,23 +728,19 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         } else if (card.id === 'sc_cheer') {
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
-              u.atkBuff = Math.min(18, u.atkBuff + 8);
-              spawnFloat(u.uid, 'ATK+8', 'buff');
+              u.atkBuff = Math.min(MAX_ATK_BUFF, u.atkBuff + CHEER_ATK_BUFF);
+              spawnFloat(u.uid, `ATK+${CHEER_ATK_BUFF}`, 'buff');
             }
           });
-          const suffix = '→ 全体の攻撃強化';
+          const suffix = `→ 全体にATK+${CHEER_ATK_BUFF}`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
             textBefore: actor.config.name,
             textAfter: suffix,
           });
         } else {
-          const lowest = ownTeam
-            .filter((u) => u.hp > 0)
-            .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-          const target =
-            (targetUid ? ownTeam.find((u) => u.uid === targetUid && u.hp > 0) : undefined) ??
-            lowest;
+          // sc_breath / sc_mend strictly heal the alive ally with the lowest HP ratio
+          const target = getLowestHpRatioUnit(ownTeam);
           if (target) {
             target.hp = Math.min(target.maxHp, target.hp + healGain);
             spawnFloat(target.uid, `+${healGain}`, 'heal');
@@ -706,7 +789,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         [actor.uid]: {
           ...actorZone,
           hand: actorZone.hand.filter((h) => h.uid !== handCard.uid),
-          discard: actorZone.discard + 1,
+          discard: [...actorZone.discard, handCard.card],
         },
       };
 
@@ -788,8 +871,10 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       if (unitUid) {
         if (targetMode === 'enemy_single' && enemiesRef.current.some((u) => u.uid === unitUid && u.hp > 0)) {
           validUnitUid = unitUid;
+        } else if (targetMode === 'self' && unitUid === curr.actorUid) {
+          validUnitUid = unitUid;
         } else if (
-          (targetMode === 'ally_single' || targetMode === 'ally_aoe') &&
+          (targetMode === 'ally_lowest' || targetMode === 'ally_aoe') &&
           alliesRef.current.some((u) => u.uid === unitUid && u.hp > 0)
         ) {
           validUnitUid = unitUid;
@@ -827,15 +912,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         if (curr.hoverUnitUid) {
           playCardFromActor(curr.actorUid, curr.handCard, curr.hoverUnitUid);
         }
-      } else if (targetMode === 'ally_aoe') {
-        if (curr.hoverZone === 'ally' || curr.hoverUnitUid) {
-          playCardFromActor(curr.actorUid, curr.handCard, null);
-        }
       } else {
-        // ally_single: drop on specific ally OR anywhere in ally zone (auto-targets owner/lowest)
-        if (curr.hoverUnitUid) {
-          playCardFromActor(curr.actorUid, curr.handCard, curr.hoverUnitUid);
-        } else if (curr.hoverZone === 'ally') {
+        // ally_aoe, ally_lowest, self: drop on valid ally/self or anywhere in ally zone
+        if (curr.hoverZone === 'ally' || curr.hoverUnitUid) {
           playCardFromActor(curr.actorUid, curr.handCard, null);
         }
       }
@@ -864,12 +943,44 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
     setPhase('enemy');
     sound.turnStart(false);
 
-    // Every alive enemy draws 1 card into their own personal hand
-    let workingZones = drawForUnits(unitZonesRef.current, enemiesRef.current, DRAW_PER_TURN);
+    // End of player turn: recycle discard into deck for any alive ally whose deck is empty
+    const allyRecycle = recycleEmptyDecksForUnits(unitZonesRef.current, alliesRef.current);
+    for (const r of allyRecycle.recycled) {
+      pushLog('player', `${r.unit.config.name}の捨て札${r.count}枚が山札へ循環した`, {
+        turn: turnRef.current,
+      });
+    }
+
+    // Start of enemy turn: trigger enemy warm_breeze passive & draw 1 card
+    const enemyBreezeCount = enemiesRef.current.filter(
+      (u) => u.hp > 0 && u.config.skillId === 'warm_breeze',
+    ).length;
+    if (enemyBreezeCount > 0) {
+      const breezeHeal = enemyBreezeCount * 6;
+      const healedEnemies = enemiesRef.current.map((u) => {
+        if (u.hp <= 0) return u;
+        const nextHp = Math.min(u.maxHp, u.hp + breezeHeal);
+        if (nextHp > u.hp) spawnFloat(u.uid, `+${nextHp - u.hp}`, 'heal');
+        return { ...u, hp: nextHp };
+      });
+      enemiesRef.current = healedEnemies;
+      setEnemies(healedEnemies);
+      pushLog('enemy', `パッシブ「慈愛の風」で敵全体を+${breezeHeal}回復`, {
+        turn: turnRef.current,
+      });
+    }
+
+    // Start of enemy turn: every alive enemy draws 1 card (stops if deck empty or hand >= MAX_HAND_PER_UNIT)
+    let workingZones = drawForUnits(allyRecycle.nextZones, enemiesRef.current, DRAW_PER_TURN);
     unitZonesRef.current = workingZones;
     setUnitZones(workingZones);
 
-    let enemyAp = mode.difficulty === 'hard' ? 4 : 3;
+    const enemyBaseAp = mode.difficulty === 'hard' ? 4 : 3;
+    const enemyOrderCount =
+      turnRef.current === 1
+        ? enemiesRef.current.filter((u) => u.config.skillId === 'keen_order').length
+        : 0;
+    let enemyAp = Math.min(MAX_AP, enemyBaseAp + enemyOrderCount);
     setEnemyApDisplay(enemyAp);
     let stepsTaken = 0;
 
@@ -898,23 +1009,34 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
 
       if (options.length === 0 || stepsTaken >= 4) {
         const nextTurn = turnRef.current + 1;
-        const healFromBreeze = alliesRef.current.some(
+        const allyBreezeCount = alliesRef.current.filter(
           (u) => u.hp > 0 && u.config.skillId === 'warm_breeze',
-        );
-        if (healFromBreeze) {
-          setAllies((prev) =>
-            prev.map((u) => {
-              if (u.hp <= 0) return u;
-              const healed = Math.min(u.maxHp, u.hp + 6);
-              if (healed > u.hp) spawnFloat(u.uid, '+6', 'heal');
-              return { ...u, hp: healed };
-            }),
-          );
-          pushLog('system', 'パッシブ「慈愛の風」で味方全体を+6回復', { turn: nextTurn });
+        ).length;
+        if (allyBreezeCount > 0) {
+          const breezeHeal = allyBreezeCount * 6;
+          const healedAllies = alliesRef.current.map((u) => {
+            if (u.hp <= 0) return u;
+            const nextHp = Math.min(u.maxHp, u.hp + breezeHeal);
+            if (nextHp > u.hp) spawnFloat(u.uid, `+${nextHp - u.hp}`, 'heal');
+            return { ...u, hp: nextHp };
+          });
+          alliesRef.current = healedAllies;
+          setAllies(healedAllies);
+          pushLog('system', `パッシブ「慈愛の風」で味方全体を+${breezeHeal}回復`, {
+            turn: nextTurn,
+          });
         }
 
-        // Every alive ally draws 1 card into their own personal hand
-        const nextZones = drawForUnits(unitZonesRef.current, alliesRef.current, DRAW_PER_TURN);
+        // End of enemy turn: recycle discard into deck for any alive enemy whose deck is empty
+        const enemyRecycle = recycleEmptyDecksForUnits(unitZonesRef.current, enemiesRef.current);
+        for (const r of enemyRecycle.recycled) {
+          pushLog('enemy', `${r.unit.config.name}の捨て札${r.count}枚が山札へ循環した`, {
+            turn: turnRef.current,
+          });
+        }
+
+        // Start of player turn: every alive ally draws 1 card (stops if deck empty or hand >= MAX_HAND_PER_UNIT)
+        const nextZones = drawForUnits(enemyRecycle.nextZones, alliesRef.current, DRAW_PER_TURN);
         unitZonesRef.current = nextZones;
         setUnitZones(nextZones);
 
@@ -962,7 +1084,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         [actor.uid]: {
           ...actorZone,
           hand: actorZone.hand.filter((h) => h.uid !== chosen.uid),
-          discard: actorZone.discard + 1,
+          discard: [...actorZone.discard, chosen.card],
         },
       };
 
@@ -1006,7 +1128,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
   const activeZone = activeActor ? unitZones[activeActor.uid] : undefined;
   const activeHand = activeZone?.hand ?? [];
   const activeDeckCount = activeZone?.deck.length ?? 0;
-  const activeDiscardCount = activeZone?.discard ?? 0;
+  const activeDiscardCount = activeZone?.discard.length ?? 0;
 
   const enemyStats = useMemo(() => {
     let deck = 0;
@@ -1019,7 +1141,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         deck += z.deck.length;
         hand += z.hand.length;
       }
-      discard += z.discard;
+      discard += z.discard.length;
     }
     return { deck, hand, discard };
   }, [enemies, unitZones]);
@@ -1031,6 +1153,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
 
   const isDraggingActive = dragState?.active === true;
   const dragTargetMode = dragState?.active ? getCardTargetMode(dragState.handCard.card) : null;
+  const lowestAllyUid = useMemo(() => getLowestHpRatioUnit(allies)?.uid ?? null, [allies]);
+  const enemyTurnApCap = useMemo(() => {
+    const base = mode.difficulty === 'hard' ? 4 : 3;
+    const order = turn === 1 ? enemies.filter((u) => u.config.skillId === 'keen_order').length : 0;
+    return Math.min(MAX_AP, base + order);
+  }, [mode.difficulty, turn, enemies]);
 
   // Renders each character inside its tabletop field slot
   const renderFieldSlot = (unit: BattleUnit | undefined, idx: number, side: 'player' | 'enemy') => {
@@ -1048,25 +1176,37 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
     }
 
     const col = CHARACTER_COLOR_MAP[unit.config.color];
-    const paper = CARD_PAPER_STYLE[unit.config.role];
+    const glow = ROLE_GLOW[unit.config.role];
     const roleMeta = ROLE_META[unit.config.role];
     const isSelectedActor = phase === 'player' && side === 'player' && unit.uid === selectedActorUid;
     const isHit = hitUid === unit.uid;
     const hpPct = Math.max(0, Math.min(100, Math.round((unit.hp / unit.maxHp) * 100)));
     const unitFloats = floats.filter((f) => f.unitUid === unit.uid);
-    const unitHandCount = unitZones[unit.uid]?.hand.length ?? 0;
+    const unitZone = unitZones[unit.uid];
+    const unitHandCount = unitZone?.hand.length ?? 0;
+    const unitDeckCount = unitZone?.deck.length ?? 0;
+    const unitDiscardCount = unitZone?.discard.length ?? 0;
 
     // Dynamic drag-and-drop drop highlighting
     const isValidDropTarget =
       isDraggingActive &&
       ((dragTargetMode === 'enemy_single' && side === 'enemy') ||
-        (dragTargetMode === 'ally_single' && side === 'player') ||
+        (dragTargetMode === 'self' && side === 'player' && unit.uid === dragState?.actorUid) ||
+        (dragTargetMode === 'ally_lowest' && side === 'player' && unit.uid === lowestAllyUid) ||
         (dragTargetMode === 'ally_aoe' && side === 'player'));
     const isHoveredDropTarget =
       isValidDropTarget &&
-      (dragTargetMode === 'ally_aoe'
+      (dragTargetMode === 'ally_aoe' || dragTargetMode === 'ally_lowest' || dragTargetMode === 'self'
         ? dragState?.hoverZone === 'ally' || dragState?.hoverUnitUid === unit.uid
         : dragState?.hoverUnitUid === unit.uid);
+
+    const frameBorderColor = isHoveredDropTarget
+      ? side === 'enemy'
+        ? '#FF6B5A'
+        : '#6CE0D4'
+      : isSelectedActor
+      ? '#6CE0D4'
+      : glow.border;
 
     return (
       <button
@@ -1080,49 +1220,53 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           }
         }}
         className={[
-          'relative h-full aspect-[3/4.05] max-w-[148px] rounded-[11px] bg-[#F6F3EC] border-[2.5px] p-[5px] flex flex-col justify-between text-left transition-all card-shadow',
+          'relative h-full aspect-[3/4.05] max-w-[148px] rounded-[4px] border-[2px] p-[5px] flex flex-col justify-between text-left transition-all overflow-hidden',
           side === 'player' ? 'cursor-pointer' : 'cursor-default',
           isHoveredDropTarget
             ? side === 'enemy'
-              ? 'ring-[4px] ring-[#FF6B5A] scale-[1.06] -translate-y-1 z-20 card-shadow-lift'
-              : 'ring-[4px] ring-[#5CEBD7] scale-[1.05] -translate-y-1 z-20 card-shadow-lift'
+              ? 'ring-[3px] ring-[#FF6B5A] scale-[1.06] -translate-y-1 z-20'
+              : 'ring-[3px] ring-[#6CE0D4] scale-[1.05] -translate-y-1 z-20'
             : isValidDropTarget
             ? side === 'enemy'
-              ? 'ring-[2.5px] ring-[#F6C85F] shadow-[0_0_20px_rgba(246,200,95,0.42)]'
-              : 'ring-[2.5px] ring-[#6EE7B7] shadow-[0_0_18px_rgba(110,231,183,0.38)]'
+              ? 'ring-[2px] ring-[#FFE08A]'
+              : 'ring-[2px] ring-[#7CF0E6]'
             : isSelectedActor
-            ? 'ring-[3px] ring-[#4CE0CE] -translate-y-1.5 card-shadow-lift'
+            ? 'ring-[2px] ring-[#6CE0D4] -translate-y-1.5'
             : side === 'player'
-            ? 'hover:-translate-y-0.5'
+            ? 'hover:-translate-y-0.5 hover:brightness-110'
             : '',
           isHit ? 'scale-[0.95] brightness-125' : '',
         ].join(' ')}
         style={{
-          borderColor: isHoveredDropTarget
+          borderColor: frameBorderColor,
+          background: isSelectedActor
+            ? `linear-gradient(160deg, rgba(23, 58, 61, 0.72) 0%, #0D1219 65%, #070A0F 100%)`
+            : `linear-gradient(160deg, ${glow.bg} 0%, #0D1219 65%, #070A0F 100%)`,
+          boxShadow: isHoveredDropTarget
             ? side === 'enemy'
-              ? '#E04838'
-              : '#2CC4B0'
+              ? '0 0 22px rgba(255,107,90,0.65), inset 0 0 12px rgba(0,0,0,0.75)'
+              : '0 0 22px rgba(108,224,212,0.65), inset 0 0 12px rgba(0,0,0,0.75)'
             : isSelectedActor
-            ? '#3CD0BE'
-            : col.borderHex,
+            ? '0 0 18px rgba(108,224,212,0.55), inset 0 0 12px rgba(108,224,212,0.18)'
+            : `0 0 10px ${glow.border}40, inset 0 0 12px rgba(0,0,0,0.78)`,
         }}
-        title={`${unit.config.name}（${SKILL_MAP[unit.config.skillId]?.name ?? ''}）· 手札 ${unitHandCount}枚`}
+        title={`${unit.config.name}（${SKILL_MAP[unit.config.skillId]?.name ?? ''}）· 手札 ${unitHandCount} / 山札 ${unitDeckCount} / 捨て札 ${unitDiscardCount}`}
       >
         {/* Top role pill, hand count badge & shield/buff */}
         <div className="flex items-center justify-between gap-1 leading-none">
           <div className="flex items-center gap-0.5">
             <span
-              className="text-[9px] font-black px-1.5 py-0.5 rounded-[4px] text-white"
-              style={{ backgroundColor: paper.primary }}
+              className="text-[9px] font-black px-1.5 py-0.5 rounded-[2px] bg-black/80 border"
+              style={{ color: glow.text, borderColor: `${glow.border}AA` }}
             >
               {roleMeta.shortLabel}
             </span>
             <span
               className={[
-                'inline-flex items-center gap-0.5 text-[9px] font-num font-black px-1 py-0.5 rounded-[3px] border tabular-nums',
+                'inline-flex items-center gap-0.5 text-[9px] font-num font-black px-1 py-0.5 rounded-[2px] border tabular-nums',
                 isSelectedActor
-                  ? 'bg-[#1D6F72] border-[#134B4E] text-[#F4F1EA]'
-                  : 'bg-[#ECE6D8] border-[#C8BFA8] text-[#3A332A]',
+                  ? 'bg-[#173A3D] border-[#6CE0D4] text-[#E6FFFC]'
+                  : 'bg-black/75 border-white/15 text-[#E8DFCE]',
               ].join(' ')}
               title={`手札 ${unitHandCount}枚`}
             >
@@ -1132,75 +1276,91 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           </div>
           <div className="flex items-center gap-0.5 font-num text-[9px] font-black">
             {unit.shield > 0 && (
-              <span className="px-1 py-0.5 rounded-[3px] bg-[#DAEBEB] border border-[#1D6F72]/50 text-[#134B4E]">
+              <span className="px-1 py-0.5 rounded-[2px] bg-[#16344A]/90 border border-[#72C2F0]/65 text-[#93D4FF]">
                 盾{unit.shield}
               </span>
             )}
             {unit.atkBuff > 0 && (
-              <span className="px-1 py-0.5 rounded-[3px] bg-[#F4EAD2] border border-[#B7791F]/50 text-[#7D5112]">
+              <span className="px-1 py-0.5 rounded-[2px] bg-[#453112]/90 border border-[#FFE07A]/65 text-[#FFE8A6]">
                 +{unit.atkBuff}
               </span>
             )}
           </div>
         </div>
 
-        {/* Soft pastel artwork window */}
-        <div
-          className="flex-1 min-h-0 my-[4px] rounded-[7px] flex items-center justify-center relative overflow-hidden"
-          style={{ backgroundColor: col.softHex }}
-        >
-          <CardPictogram
-            id={unit.config.icon}
-            color={col.borderHex}
-            accent="#16201D"
-            className="w-[74%] h-[74%]"
-          />
+        {/* Circular dark emblem artwork window (matches CharacterCustomizeScreen) */}
+        <div className="flex-1 min-h-0 my-[3px] flex items-center justify-center relative overflow-hidden">
+          <div
+            className="w-[74%] aspect-square rounded-full border flex items-center justify-center bg-black/45"
+            style={{
+              backgroundColor: `${col.softHex}26`,
+              borderColor: isSelectedActor ? '#6CE0D4' : `${glow.border}99`,
+              boxShadow: `inset 0 0 12px ${col.borderHex}44`,
+            }}
+          >
+            <CardPictogram
+              id={unit.config.icon}
+              color={isSelectedActor ? '#F5FFF9' : col.borderHex}
+              accent="#0D1117"
+              className="w-[74%] h-[74%]"
+            />
+          </div>
           {isHoveredDropTarget && (
             <span
               className={[
-                'absolute bottom-1 px-1.5 py-0.5 rounded-[3px] text-[8.5px] font-black leading-none shadow whitespace-nowrap',
+                'absolute bottom-0.5 px-1.5 py-0.5 rounded-[2px] text-[8.5px] font-black leading-none shadow whitespace-nowrap border',
                 side === 'enemy'
-                  ? 'bg-[#C2412D] text-[#FFF4F0]'
-                  : 'bg-[#1D6F72] text-[#F4F1EA]',
+                  ? 'bg-[#82201A]/95 border-[#FF9E92] text-[#FFF4F0]'
+                  : 'bg-[#173A3D]/95 border-[#6CE0D4] text-[#F4FFFD]',
               ].join(' ')}
             >
               {dragTargetMode === 'enemy_single'
                 ? 'ドロップで攻撃'
                 : dragTargetMode === 'ally_aoe'
                 ? '全体に発動'
-                : dragState?.handCard.card.role === 'defender'
-                ? '盾を付与'
-                : '回復する'}
+                : dragTargetMode === 'self'
+                ? '自身に盾を付与'
+                : '最低HPを回復'}
             </span>
           )}
           {!isHoveredDropTarget && isSelectedActor && (
-            <span className="absolute bottom-1 px-1.5 py-0.5 rounded-[3px] text-[8px] font-black leading-none shadow bg-[#1D6F72] text-[#F4F1EA]">
+            <span className="absolute bottom-0.5 px-1.5 py-0.5 rounded-[2px] text-[8px] font-black leading-none shadow bg-[#173A3D]/95 border border-[#6CE0D4]/80 text-[#E6FFFC]">
               選択中
             </span>
           )}
         </div>
 
         {/* Character Name & ATK/HP footer */}
-        <div className="space-y-[3px]">
-          <div className="text-[11px] font-black text-[#1A2124] truncate leading-none text-center">
+        <div
+          className={[
+            'pt-[3px] border-t space-y-[3px]',
+            isSelectedActor ? 'border-[#FFE88A]/80' : 'border-white/10',
+          ].join(' ')}
+        >
+          <div
+            className={[
+              'text-[11px] font-black truncate leading-none text-center drop-shadow-[0_1px_2px_rgba(0,0,0,1)]',
+              isSelectedActor ? 'text-[#FFE88A]' : 'text-[#FFF5DD]',
+            ].join(' ')}
+          >
             {unit.config.name}
           </div>
           <div className="flex items-center justify-between font-num text-[9px] font-black leading-none">
-            <span className="inline-flex items-center gap-0.5 text-[#8D2818]">
+            <span className="inline-flex items-center gap-0.5 text-[#FF9E92]">
               <Swords className="w-2.5 h-2.5" />
               {unit.atk + unit.atkBuff}
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[#134B4E] tabular-nums">
-              <Heart className="w-2.5 h-2.5 text-[#C2412D]" />
+            <span className="inline-flex items-center gap-0.5 text-[#F4EFE4] tabular-nums">
+              <Heart className="w-2.5 h-2.5 text-[#FF7868]" />
               {unit.hp}/{unit.maxHp}
             </span>
           </div>
-          <div className="h-[5px] rounded-full bg-[#D8D0C0] overflow-hidden">
+          <div className="h-[5px] rounded-full bg-black/75 border border-white/10 overflow-hidden">
             <div
               className="h-full transition-all duration-200"
               style={{
                 width: `${hpPct}%`,
-                backgroundColor: side === 'player' ? '#1D6F72' : '#C2412D',
+                backgroundColor: side === 'player' ? '#54C268' : '#D94D43',
               }}
             />
           </div>
@@ -1296,7 +1456,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
             ))}
           </div>
           <span className="font-num text-[11px] font-bold text-[#DCD5C4] mt-1 tabular-nums">
-            相手AP {enemyApDisplay}/{mode.difficulty === 'hard' ? 4 : 3} · 手札計 {enemyStats.hand}
+            相手AP {enemyApDisplay}/{enemyTurnApCap} · 手札計 {enemyStats.hand}
           </span>
         </div>
 
@@ -1351,7 +1511,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                 ? '相手のカードにドロップして使用'
                 : dragTargetMode === 'ally_aoe'
                 ? '味方エリアにドロップして全体に発動'
-                : '味方のカード／エリアにドロップして使用'}
+                : dragTargetMode === 'self'
+                ? '味方エリアにドロップして自身に盾を付与'
+                : '味方エリアにドロップしてHP割合最低の味方を回復'}
             </div>
           ) : (
             actionBanner && (
@@ -1385,7 +1547,8 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           data-drop-zone="ally"
           className={[
             'relative flex-1 min-h-[120px] max-h-[210px] flex items-center justify-center gap-2 sm:gap-4 rounded-[16px] transition-colors px-2 py-1',
-            isDraggingActive && (dragTargetMode === 'ally_aoe' || dragTargetMode === 'ally_single')
+            isDraggingActive &&
+            (dragTargetMode === 'ally_aoe' || dragTargetMode === 'ally_lowest' || dragTargetMode === 'self')
               ? dragState?.hoverZone === 'ally'
                 ? 'bg-[#2CC4B0]/18 ring-2 ring-dashed ring-[#5CEBD7]'
                 : 'bg-[#2CC4B0]/10 ring-1 ring-dashed ring-[#6EE7B7]/55'
@@ -1457,8 +1620,8 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
       </div>
 
-      {/* ===== BOTTOM HAND ZONE (Selected Character's Own Discard / Hand / Deck) ===== */}
-      <footer className="px-3 sm:px-6 pt-1 pb-2.5 sm:pb-3 flex items-end justify-between gap-2 sm:gap-4 shrink-0 h-[146px] sm:h-[166px]">
+      {/* ===== BOTTOM HAND ZONE (Selected Character's Own Discard / Fan Hand / Deck) ===== */}
+      <footer className="relative z-20 px-3 sm:px-6 pt-2 pb-3 sm:pb-3.5 flex items-end justify-between gap-2 sm:gap-4 shrink-0 h-[156px] sm:h-[176px] overflow-visible">
         {/* Far-Left: Selected Character Discard Pile */}
         <div className="hidden sm:flex flex-col items-center shrink-0">
           <div className="w-[68px] h-[94px] rounded-[9px] border border-dashed border-[#6D7356]/75 bg-[#0F1714]/45 flex flex-col items-center justify-center text-[#CFC8B6]">
@@ -1470,14 +1633,14 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           </span>
         </div>
 
-        {/* Center: Selected Character's Own Hand of Parchment Skill Cards */}
-        <div className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1">
+        {/* Center: Selected Character's Gentle Fan-Shaped Hand of Parchment Skill Cards */}
+        <div className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 overflow-visible">
           <div className="text-[10px] font-bold text-[#C9C2B0]/90 leading-none truncate max-w-full">
             {activeActor
-              ? `${activeActor.config.name}の手札（${activeHand.length}/${MAX_HAND_PER_UNIT}） · ドラッグで使用 / タップ・1.5秒ホバーで詳細`
+              ? `${activeActor.config.name}の手札（${activeHand.length}/${MAX_HAND_PER_UNIT} · 8枚未満 · コスト順） · ドラッグで使用 / タップ・0.5秒ホバーで詳細`
               : '味方キャラクターを選択してください'}
           </div>
-          <div className="w-full flex-1 min-h-0 flex items-end justify-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-0.5 px-1">
+          <div className="w-full flex-1 min-h-0 flex items-end justify-center overflow-visible pb-1 px-1">
             {activeHand.length === 0 ? (
               <div className="h-[112px] flex items-center justify-center px-6 rounded-[10px] border border-dashed border-[#6D7356]/60 bg-[#0F1714]/35 text-[12px] font-bold text-[#CFC8B6] text-center">
                 {activeActor
@@ -1485,112 +1648,168 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                   : '手札がありません。'}
               </div>
             ) : (
-              activeHand.map((hc) => {
+              activeHand.map((hc, idx) => {
                 const { card } = hc;
-                const style = CARD_PAPER_STYLE[card.role];
+                const meta = ROLE_GLOW[card.role];
                 const affordable = phase === 'player' && card.cost <= ap && !isMenuOpen;
                 const isBeingDragged = dragState?.active && dragState.handCard.uid === hc.uid;
+                const isInspected = cardDetail.preview?.sourceKey === hc.uid;
+                const isHovered = hoveredHandUid === hc.uid || isInspected;
+
+                const count = activeHand.length;
+                const offset = idx - (count - 1) / 2;
+                const anglePerCard = count <= 1 ? 0 : Math.min(4.2, 22 / (count - 1));
+                const rotateDeg = offset * anglePerCard;
+                const arcY = offset * offset * (count >= 6 ? 2.4 : 3.2);
+
+                const overlapClass =
+                  idx === 0
+                    ? ''
+                    : count >= 6
+                    ? '-ml-11 sm:-ml-6'
+                    : count === 5
+                    ? '-ml-8 sm:-ml-3.5'
+                    : count === 4
+                    ? '-ml-4 sm:-ml-1.5'
+                    : 'ml-1.5 sm:ml-2.5';
+
+                const wrapperTransform = `translateY(${arcY}px) rotate(${rotateDeg}deg)`;
+                const cardTransform = isBeingDragged
+                  ? 'scale(0.95)'
+                  : isHovered
+                  ? `translateY(${-18 - arcY}px) rotate(${-rotateDeg}deg) scale(1.07)`
+                  : 'translateY(0px) rotate(0deg) scale(1)';
+
+                const borderColor = isHovered
+                  ? '#7CF0E6'
+                  : affordable
+                  ? meta.border
+                  : '#5A554B';
+
                 return (
-                  <button
+                  <div
                     key={hc.uid}
-                    type="button"
-                    data-card-detail-trigger="true"
-                    style={{ touchAction: 'none' }}
+                    style={{
+                      transform: wrapperTransform,
+                      transformOrigin: '50% 100%',
+                      zIndex: isHovered ? 40 : 10 + idx,
+                    }}
+                    className={['relative shrink-0 overflow-visible', overlapClass].join(' ')}
                     onMouseEnter={(e) => {
                       if (dragRef.current?.active) return;
-                      cardDetail.startHoverTimer(card, e.currentTarget, hc.uid);
+                      setHoveredHandUid(hc.uid);
+                      const targetBtn = e.currentTarget.querySelector('button') as HTMLElement | null;
+                      cardDetail.startHoverTimer(card, targetBtn ?? e.currentTarget, hc.uid);
                     }}
                     onMouseLeave={() => {
+                      setHoveredHandUid((curr) => (curr === hc.uid ? null : curr));
                       cardDetail.cancelTimer();
                       if (cardDetail.preview?.mode === 'hover') cardDetail.hideDetail();
                     }}
-                    onPointerDown={(e) => {
-                      if (e.button !== 0 && e.pointerType === 'mouse') return;
-                      if (!activeActor || isMenuOpen) return;
-                      cardDetail.cancelTimer();
-                      dragSourceElRef.current = e.currentTarget;
-                      dragAffordWarnedRef.current = false;
-                      if (phase !== 'player') {
-                        // Still allow tap-to-inspect during enemy turn
-                        cardDetail.showPinned(card, e.currentTarget, hc.uid);
-                        return;
-                      }
-                      const nextDrag: CardDragState = {
-                        handCard: hc,
-                        actorUid: activeActor.uid,
-                        startX: e.clientX,
-                        startY: e.clientY,
-                        currentX: e.clientX,
-                        currentY: e.clientY,
-                        active: false,
-                        hoverUnitUid: null,
-                        hoverZone: null,
-                      };
-                      dragRef.current = nextDrag;
-                      setDragState(nextDrag);
-                    }}
-                    aria-disabled={!affordable}
-                    className={[
-                      'w-[100px] sm:w-[114px] h-[116px] sm:h-[126px] shrink-0 rounded-[9px] bg-[#F6F3EC] p-[5px] flex flex-col justify-between text-left transition-all card-shadow select-none',
-                      isBeingDragged ? 'opacity-30 scale-95' : '',
-                      affordable
-                        ? 'border-[2.5px] border-[#52DFCE] shadow-[0_0_16px_rgba(82,223,206,0.38)] hover:-translate-y-2 cursor-grab active:cursor-grabbing'
-                        : 'border-[2px] border-[#9B9588] opacity-60 cursor-pointer',
-                    ].join(' ')}
                   >
-                    {/* Top Cost & Type */}
-                    <div className="flex items-center justify-between gap-1 leading-none">
-                      <span
-                        className="font-num text-[10px] font-black px-1.5 py-0.5 rounded-[4px] text-white"
-                        style={{ backgroundColor: style.primary }}
-                      >
-                        {card.cost}
-                      </span>
-                      <span
-                        className="text-[9px] font-black truncate"
-                        style={{ color: style.text }}
-                      >
-                        {style.typeLabel}
-                      </span>
-                    </div>
-
-                    {/* Soft Pictogram Window */}
-                    <div
-                      className="flex-1 min-h-0 my-[3px] rounded-[6px] flex items-center justify-center pointer-events-none"
-                      style={{ backgroundColor: style.soft }}
+                    <button
+                      type="button"
+                      data-card-detail-trigger="true"
+                      style={{
+                        touchAction: 'none',
+                        transform: cardTransform,
+                        transformOrigin: '50% 100%',
+                        borderColor,
+                        background: `linear-gradient(160deg, ${meta.bg} 0%, #0D1219 65%, #070A0F 100%)`,
+                        boxShadow: isHovered
+                          ? '0 10px 24px rgba(0,0,0,0.75), 0 0 18px rgba(108,224,212,0.68), inset 0 0 12px rgba(108,224,212,0.22)'
+                          : affordable
+                          ? `0 6px 14px rgba(0,0,0,0.62), 0 0 12px ${meta.border}55, inset 0 0 12px rgba(0,0,0,0.75)`
+                          : '0 4px 10px rgba(0,0,0,0.55), inset 0 0 12px rgba(0,0,0,0.8)',
+                      }}
+                      onPointerDown={(e) => {
+                        if (e.button !== 0 && e.pointerType === 'mouse') return;
+                        if (!activeActor || isMenuOpen) return;
+                        cardDetail.cancelTimer();
+                        dragSourceElRef.current = e.currentTarget;
+                        dragAffordWarnedRef.current = false;
+                        if (phase !== 'player') {
+                          // Still allow tap-to-inspect during enemy turn
+                          cardDetail.showPinned(card, e.currentTarget, hc.uid);
+                          return;
+                        }
+                        const nextDrag: CardDragState = {
+                          handCard: hc,
+                          actorUid: activeActor.uid,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          currentX: e.clientX,
+                          currentY: e.clientY,
+                          active: false,
+                          hoverUnitUid: null,
+                          hoverZone: null,
+                        };
+                        dragRef.current = nextDrag;
+                        setDragState(nextDrag);
+                      }}
+                      aria-disabled={!affordable}
+                      className={[
+                        'group w-[88px] sm:w-[110px] h-[116px] sm:h-[128px] shrink-0 rounded-[4px] border-[2px] p-[5px] flex flex-col justify-between text-left transition-all duration-150 ease-out overflow-hidden select-none',
+                        isBeingDragged ? 'opacity-30' : '',
+                        affordable
+                          ? 'hover:brightness-115 cursor-grab active:cursor-grabbing'
+                          : 'opacity-55 cursor-pointer',
+                      ].join(' ')}
                     >
-                      <CardPictogram
-                        id={card.icon}
-                        color={style.primary}
-                        accent="#F6F3EC"
-                        className="w-8 h-8 sm:w-9 sm:h-9"
-                      />
-                    </div>
-
-                    {/* Title & Effect Footer */}
-                    <div className="space-y-0.5 pointer-events-none">
-                      <div className="text-[10px] sm:text-[11px] font-black text-[#1A2124] truncate leading-tight">
-                        {card.name}
-                      </div>
-                      <div
-                        className="flex items-center justify-between text-[9px] font-black leading-none font-num"
-                        style={{ color: style.text }}
-                      >
-                        <span className="truncate">{card.tag}</span>
-                        <span className="inline-flex items-center gap-0.5 shrink-0">
-                          {card.role === 'defender' ? (
-                            <Shield className="w-2.5 h-2.5" />
-                          ) : card.role === 'supporter' ? (
-                            <Heart className="w-2.5 h-2.5" />
-                          ) : (
-                            <Swords className="w-2.5 h-2.5" />
-                          )}
-                          {card.powerMin}-{card.powerMax}
-                          {card.hits > 1 ? `×${card.hits}` : ''}
+                      {/* Top Cost / Rarity / Tag Bar (matches CharacterCustomizeScreen) */}
+                      <div className="flex items-center justify-between gap-1 leading-none">
+                        <span
+                          className="font-num text-[10px] font-black px-1.5 py-[2px] rounded-[2px] bg-black/80 border"
+                          style={{ color: '#FFE8A6', borderColor: `${meta.border}AA` }}
+                        >
+                          {card.cost}
                         </span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span
+                            className="font-num text-[9px] font-black shrink-0"
+                            style={{ color: RARITY_COLOR[card.rarity] }}
+                          >
+                            {card.rarity}
+                          </span>
+                          <span className="hidden sm:inline text-[8.5px] font-bold text-[#F5E8CE] truncate">
+                            {card.tag}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </button>
+
+                      {/* Center Circular Emblem Window */}
+                      <div className="flex-1 min-h-0 flex items-center justify-center pointer-events-none">
+                        <div
+                          className="w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] rounded-full border flex items-center justify-center bg-black/45 group-hover:scale-105 transition-transform"
+                          style={{ borderColor: `${meta.border}99` }}
+                        >
+                          <CardPictogram
+                            id={card.icon}
+                            color={meta.text}
+                            accent="#0D1117"
+                            className="w-[70%] h-[70%]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Title & Short Value Footer */}
+                      <div className="border-t border-white/10 pt-[3px] text-center space-y-[2px] pointer-events-none">
+                        <div className="text-[9.5px] sm:text-[10.5px] font-black text-[#FFF5DD] truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                          {card.name}
+                        </div>
+                        <div className="flex items-center justify-center gap-0.5 font-num text-[8.5px] sm:text-[9px] font-black text-[#FFE08A] leading-none tabular-nums">
+                          {card.role === 'defender' ? (
+                            <Shield className="w-2.5 h-2.5 shrink-0" style={{ color: meta.text }} />
+                          ) : card.role === 'supporter' && card.id !== 'sc_cheer' ? (
+                            <Heart className="w-2.5 h-2.5 shrink-0" style={{ color: meta.text }} />
+                          ) : (
+                            <Swords className="w-2.5 h-2.5 shrink-0" style={{ color: meta.text }} />
+                          )}
+                          <span className="truncate">{getCardDisplayRange(card).shortLabel}</span>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
                 );
               })
             )}
@@ -1616,7 +1835,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       {/* ===== Active Drag Floating Card & Targeting Arrow Overlay ===== */}
       {isDraggingActive && dragState && (() => {
         const card = dragState.handCard.card;
-        const style = CARD_PAPER_STYLE[card.role];
+        const meta = ROLE_GLOW[card.role];
         const hasValidTarget =
           dragTargetMode === 'enemy_single'
             ? Boolean(dragState.hoverUnitUid)
@@ -1663,40 +1882,57 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
               />
             </svg>
 
-            {/* Floating Mini Card Preview following pointer */}
+            {/* Floating Mini Card Preview following pointer (matches CharacterCustomizeScreen) */}
             <div
-              className="absolute w-[108px] h-[128px] rounded-[9px] bg-[#F6F3EC] border-[3px] p-[5px] flex flex-col justify-between shadow-[0_18px_36px_rgba(0,0,0,0.68)]"
+              className="absolute w-[108px] h-[128px] rounded-[4px] border-[2px] p-[5px] flex flex-col justify-between overflow-hidden"
               style={{
                 left: dragState.currentX - 54,
                 top: dragState.currentY - 138,
                 borderColor: arrowColor,
+                background: `linear-gradient(160deg, ${meta.bg} 0%, #0D1219 65%, #070A0F 100%)`,
+                boxShadow: `0 18px 36px rgba(0,0,0,0.78), 0 0 18px ${arrowColor}88, inset 0 0 12px rgba(0,0,0,0.75)`,
                 transform: 'rotate(-4deg) scale(1.04)',
               }}
             >
               <div className="flex items-center justify-between gap-1 leading-none">
                 <span
-                  className="font-num text-[10px] font-black px-1.5 py-0.5 rounded-[4px] text-white"
-                  style={{ backgroundColor: style.primary }}
+                  className="font-num text-[10px] font-black px-1.5 py-[2px] rounded-[2px] bg-black/80 border"
+                  style={{ color: '#FFE8A6', borderColor: `${meta.border}AA` }}
                 >
                   {card.cost}
                 </span>
-                <span className="text-[9px] font-black truncate" style={{ color: style.text }}>
-                  {style.typeLabel}
-                </span>
+                <div className="flex items-center gap-1 min-w-0">
+                  <span
+                    className="font-num text-[9px] font-black shrink-0"
+                    style={{ color: RARITY_COLOR[card.rarity] }}
+                  >
+                    {card.rarity}
+                  </span>
+                  <span className="text-[8.5px] font-bold text-[#F5E8CE] truncate">
+                    {card.tag}
+                  </span>
+                </div>
               </div>
-              <div
-                className="flex-1 min-h-0 my-[3px] rounded-[6px] flex items-center justify-center"
-                style={{ backgroundColor: style.soft }}
-              >
-                <CardPictogram
-                  id={card.icon}
-                  color={style.primary}
-                  accent="#F6F3EC"
-                  className="w-9 h-9"
-                />
+              <div className="flex-1 min-h-0 flex items-center justify-center">
+                <div
+                  className="w-[46px] h-[46px] rounded-full border flex items-center justify-center bg-black/45"
+                  style={{ borderColor: `${meta.border}99` }}
+                >
+                  <CardPictogram
+                    id={card.icon}
+                    color={meta.text}
+                    accent="#0D1117"
+                    className="w-[70%] h-[70%]"
+                  />
+                </div>
               </div>
-              <div className="text-[10.5px] font-black text-[#1A2124] truncate text-center leading-tight">
-                {card.name}
+              <div className="border-t border-white/10 pt-[3px] text-center space-y-[2px]">
+                <div className="text-[10.5px] font-black text-[#FFF5DD] truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                  {card.name}
+                </div>
+                <div className="font-num text-[9px] font-black text-[#FFE08A] leading-none tabular-nums">
+                  {getCardDisplayRange(card).shortLabel}
+                </div>
               </div>
             </div>
           </div>
@@ -1705,12 +1941,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
 
       {/* ===== Collapsible Battle Log Drawer (underlined inspectable card names!) ===== */}
       {showLog && (
-        <div className="fixed right-4 top-[62px] bottom-[174px] w-[290px] z-30 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#141E1A]/96 shadow-[0_14px_34px_rgba(0,0,0,0.75)] flex flex-col">
+        <div className="fixed right-4 top-[62px] bottom-[184px] w-[290px] z-30 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#141E1A]/96 shadow-[0_14px_34px_rgba(0,0,0,0.75)] flex flex-col">
           <div className="px-3 py-2 border-b border-[#6F7356]/40 flex items-center justify-between">
             <div>
               <div className="text-[12px] font-black text-[#FFE08A]">対戦ログ</div>
               <div className="text-[9px] font-bold text-[#9EB0A6]">
-                下線のカード名はタップ／1.5秒ホバーで詳細
+                下線のカード名はタップ／0.5秒ホバーで詳細
               </div>
             </div>
             <button
@@ -1740,7 +1976,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                   <span className="font-num text-[9px] text-[#9EB0A6] mr-1.5">T{item.turn}</span>
                   {logCard ? (
                     <>
-                      <span>{item.textBefore ?? ''}</span>
+                      <span>{item.textBefore ?? ''}「</span>
                       <button
                         type="button"
                         {...cardDetail.getBindProps(logCard, {
@@ -1748,13 +1984,13 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                           stopPropagation: true,
                         })}
                         className={[
-                          'inline underline decoration-1 underline-offset-2 font-black cursor-pointer hover:text-white transition-colors',
+                          'inline underline decoration-[1.5px] underline-offset-[3px] font-black cursor-pointer hover:text-white transition-colors',
                           item.side === 'enemy' ? 'text-[#FFC0B5] decoration-[#FFC0B5]' : 'text-[#FFE08A] decoration-[#FFE08A]',
                         ].join(' ')}
                       >
-                        「{logCard.name}」
+                        {logCard.name}
                       </button>
-                      <span>{item.textAfter ?? ''}</span>
+                      <span>」{item.textAfter ?? ''}</span>
                     </>
                   ) : (
                     item.text
@@ -1963,7 +2199,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
       )}
 
-      {/* ===== Card Detail Tap / 1.5s Hover Popover ===== */}
+      {/* ===== Card Detail Tap / 0.5s Hover Popover ===== */}
       <SkillCardDetailPopover preview={cardDetail.preview} onClose={cardDetail.hideDetail} />
     </div>
   );

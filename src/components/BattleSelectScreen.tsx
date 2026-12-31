@@ -142,7 +142,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
   activeFormationName,
   activeFormationIcon,
   activeFormationBadge,
-  deployedCount = 5,
   stats,
   onStartMode,
   onNavigateTab,
@@ -150,7 +149,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
 }) => {
   const [selectedModeId, setSelectedModeId] = useState<string>('standard');
   const [recordModalOpen, setRecordModalOpen] = useState<boolean>(false);
-  const [deckWarning, setDeckWarning] = useState<boolean>(false);
 
   const selectedMode =
     BATTLE_MODES.find((m) => m.id === selectedModeId) ?? BATTLE_MODES[1];
@@ -161,11 +159,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
 
   const handleLaunch = (mode: BattleModeConfig) => {
     playClick();
-    if (deployedCount <= 0) {
-      setDeckWarning(true);
-      return;
-    }
-    setDeckWarning(false);
     onStartMode(mode);
   };
 
@@ -321,7 +314,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                   onClick={() => {
                     playClick();
                     setSelectedModeId(mode.id);
-                    setDeckWarning(false);
                   }}
                   style={{
                     clipPath: MODE_CLIP,
@@ -464,7 +456,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                         onClick={() => {
                           playClick();
                           setSelectedModeId(mode.id);
-                          setDeckWarning(false);
                         }}
                         className="cursor-pointer"
                       >
@@ -557,11 +548,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                     <p className="text-[0.78cqw] text-[#EBDAD5]/92 leading-snug mt-[0.25cqh]">
                       {selectedMode.description}
                     </p>
-                    {deckWarning && (
-                      <div className="mt-[0.35cqh] text-[0.75cqw] font-bold text-[#FF9B85]">
-                        出撃メンバーが0人です。「編成」画面から最大5人のキャラクターを登録してください。
-                      </div>
-                    )}
                   </div>
 
                   <button
@@ -590,7 +576,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                   onClick={() => {
                     playClick();
                     setSelectedModeId(mode.id);
-                    setDeckWarning(false);
                   }}
                   style={{
                     borderColor: mode.borderColor,
@@ -613,11 +598,6 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
               <div className="text-[10px] font-num font-bold text-[#FFE08A]">{selectedMode.sectorLabel}</div>
               <div className="text-[22px] font-black text-white">{selectedMode.name}</div>
               <p className="text-[12px] text-[#EBDAD5] mt-1">{selectedMode.description}</p>
-              {deckWarning && (
-                <div className="mt-2 rounded bg-[#3A1612] border border-[#9E493C] px-2.5 py-2 text-[11px] font-bold text-[#FFBEB0]">
-                  出撃メンバーが0人です。「編成」画面から最大5人のキャラクターを登録してください。
-                </div>
-              )}
             </div>
             <button
               type="button"

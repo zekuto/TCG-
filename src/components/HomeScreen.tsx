@@ -22,6 +22,7 @@ import {
   ROLE_META,
   SKILL_MAP,
 } from '../game/characters';
+import { SKILL_CARDS } from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
 import { ConsoleBottomBar, ConsoleNavTab } from './ConsoleBottomBar';
 import { SettingsOverlay } from './SettingsOverlay';
@@ -550,7 +551,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </div>
 
-            {/* Banner 3: 図鑑 (カード 0種) */}
+            {/* Banner 3: 図鑑 */}
             <div className="group relative flex-1 min-h-0 rounded-[0.45cqw] border-2 border-[#B38849] hover:border-[#FFE08A] bg-gradient-to-br from-[#14282C] via-[#1B333A] to-[#0E1A1E] overflow-hidden shadow-[0_6px_18px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(110,196,193,0.2)] flex flex-col justify-between px-[1.2cqw] py-[1.1cqh]">
               <button
                 type="button"
@@ -572,7 +573,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   図鑑
                 </div>
                 <div className="text-[0.76cqw] font-bold text-[#9AC9C7]/90 truncate mt-[0.25cqh]">
-                  カード 0種（削除済み）
+                  カード {SKILL_CARDS.length}種・キャラ {characters.length}人
                 </div>
               </div>
             </div>
@@ -749,7 +750,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {modal === 'catalog' && (
                   <>
                     <BookOpen className="w-5 h-5 text-[#1D6F72]" />
-                    図鑑（カード 0種）
+                    カード図鑑（{SKILL_CARDS.length}種）
                   </>
                 )}
                 {modal === 'stats' && (
@@ -772,10 +773,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div className="space-y-4">
                   <div className={`${PARCHMENT_INSET_CLASS} p-4 text-center space-y-2`}>
                     <div className="text-[14px] font-black text-[#1A1410]">
-                      カードはすべて削除されています
+                      スキルカード {SKILL_CARDS.length}種・キャラクター {characters.length}人
                     </div>
                     <p className="text-[12px] text-[#3C3126] font-medium leading-relaxed">
-                      現在は「編成」画面で基本12人のキャラクターをカスタマイズして管理できます。
+                      下部ナビの「図鑑」からすべてのカード詳細・効果式・搭載キャラクターを確認できます。
                     </p>
                   </div>
                   <button

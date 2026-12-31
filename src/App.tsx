@@ -526,6 +526,7 @@ export default function App() {
           activeFormationName={activeFormation?.name}
           activeFormationIcon={activeFormation?.icon}
           activeFormationBadge={activeFormationBadge}
+          characters={characters}
           stats={stats}
           initialCategory={catalogInitialCategory}
           onOpenDeckEditor={openDeckEditor}

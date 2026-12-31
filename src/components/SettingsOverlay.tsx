@@ -1114,7 +1114,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                     </h3>
                     {[
                       ['カード使用', 'ドラッグ＆ドロップ'],
-                      ['詳細確認', 'タップ / 1.5秒ホバー'],
+                      ['詳細確認', 'タップ / 0.5秒ホバー'],
                       ['設定を閉じる', 'Esc'],
                     ].map(([k, v]) => (
                       <div
@@ -1332,7 +1332,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                     </div>
                     <div className="flex justify-between border-b border-[#3D3124]/30 pb-1">
                       <span>詳細確認</span>
-                      <span>タップ / 1.5秒ホバー</span>
+                      <span>タップ / 0.5秒ホバー</span>
                     </div>
                   </div>
                   <button

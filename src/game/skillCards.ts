@@ -19,6 +19,28 @@ export interface SkillCardDef {
 export const MAX_SKILL_DECK_SIZE = 9;
 export const MAX_SKILL_CARD_COPIES = 3;
 
+// Combat resolution constants (shared between battle logic, card UI, and popover)
+export const ATTACK_ATK_RATIO = 0.28;
+export const ATTACK_DEF_RATIO = 0.16;
+export const THRUST_DEF_RATIO = 0.08;
+export const MIN_ATTACK_DAMAGE = 4;
+
+export const SHIELD_POWER_MULT = 1.6;
+export const SHIELD_DEF_RATIO = 0.22;
+export const MIN_SHIELD_GAIN = 6;
+export const AEGIS_TEAM_RATIO = 0.78;
+export const MIN_AEGIS_SHIELD = 5;
+
+export const HEAL_POWER_MULT = 1.7;
+export const HEAL_SPD_RATIO = 0.14;
+export const MIN_HEAL_GAIN = 6;
+export const SANCTUARY_TEAM_RATIO = 0.75;
+export const SANCTUARY_FLAT_SHIELD = 6;
+
+export const CHEER_ATK_BUFF = 8;
+export const COMMAND_ATK_BUFF = 6;
+export const MAX_ATK_BUFF = 18;
+
 export const SKILL_CARDS: SkillCardDef[] = [
   // Attacker (攻撃)
   {
@@ -58,7 +80,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'R',
     icon: 'mon_wolf',
     tag: '連撃',
-    description: '敵1体に威力4〜6×2回（計8〜12）ダメージ（ATK×28%加算・DEF×16%軽減）',
+    description: '敵1体に威力4〜6×2回（計8〜12）ダメージ（合計値にATK×28%加算・DEF×16%軽減・最低4）',
   },
   {
     id: 'sc_crimson_break',
@@ -179,7 +201,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'SR',
     icon: 'mon_deer',
     tag: '全体',
-    description: '味方全員のHPを(12〜20＋SPD×14%)×75%回復＋盾+6',
+    description: '味方全員のHPを(12〜20＋SPD×14%)×75%回復（端数四捨五入）＋盾+6',
   },
 
   // Tactician (戦術)
@@ -220,7 +242,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'R',
     icon: 'mag_draw',
     tag: '号令',
-    description: '敵1体に威力6〜9ダメージ＋味方全員にATK+6付与（上限+18）',
+    description: '敵1体に威力6〜9ダメージ（ATK×28%加算・DEF×16%軽減・最低4）＋味方全員にATK+6付与（上限+18・次の攻撃時に消費）',
   },
   {
     id: 'sc_checkmate',
@@ -269,4 +291,49 @@ export function getAverageSkillCardCost(cardIds: string[]): number {
   if (valid.length === 0) return 0;
   const total = valid.reduce((sum, c) => sum + c.cost, 0);
   return Math.round((total / valid.length) * 10) / 10;
+}
+
+export function getCardDisplayRange(card: SkillCardDef): {
+  shortLabel: string;
+  compactLabel: string;
+} {
+  if (card.id === 'sc_cheer') {
+    return {
+      shortLabel: `ATK+${CHEER_ATK_BUFF}`,
+      compactLabel: `全体ATK+${CHEER_ATK_BUFF}`,
+    };
+  }
+  if (card.role === 'defender') {
+    const minVal = Math.round(card.powerMin * SHIELD_POWER_MULT);
+    const maxVal = Math.round(card.powerMax * SHIELD_POWER_MULT);
+    if (card.id === 'sc_aegis') {
+      return {
+        shortLabel: `${minVal}-${maxVal}`,
+        compactLabel: `全体盾 (${minVal}-${maxVal})×78%`,
+      };
+    }
+    return {
+      shortLabel: `${minVal}-${maxVal}`,
+      compactLabel: `自身盾 ${minVal}-${maxVal}`,
+    };
+  }
+  if (card.role === 'supporter') {
+    const minVal = Math.round(card.powerMin * HEAL_POWER_MULT);
+    const maxVal = Math.round(card.powerMax * HEAL_POWER_MULT);
+    if (card.id === 'sc_sanctuary') {
+      return {
+        shortLabel: `${minVal}-${maxVal}`,
+        compactLabel: `全体回復 (${minVal}-${maxVal})×75%+盾${SANCTUARY_FLAT_SHIELD}`,
+      };
+    }
+    return {
+      shortLabel: `${minVal}-${maxVal}`,
+      compactLabel: `回復 ${minVal}-${maxVal}`,
+    };
+  }
+  const hitSuffix = card.hits > 1 ? `×${card.hits}` : '';
+  return {
+    shortLabel: `${card.powerMin}-${card.powerMax}${hitSuffix}`,
+    compactLabel: `威力 ${card.powerMin}-${card.powerMax}${hitSuffix}`,
+  };
 }

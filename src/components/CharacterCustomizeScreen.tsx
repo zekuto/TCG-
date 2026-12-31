@@ -47,6 +47,7 @@ import {
   SkillCardRarity,
   areSkillCardIdsEqual,
   getAverageSkillCardCost,
+  getCardDisplayRange,
 } from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
 import { SkillCardDetailPopover, useCardDetailPreview } from './SkillCardDetailPopover';
@@ -847,8 +848,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                         {card.name}
                       </div>
                       <div className="font-num text-[0.56cqw] font-bold text-[#D9D0BF] leading-none tabular-nums">
-                        {card.powerMin}-{card.powerMax}
-                        {card.hits > 1 ? ` ×${card.hits}` : ''}
+                        {getCardDisplayRange(card).shortLabel}
                       </div>
                     </div>
                   </button>
@@ -856,7 +856,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
               })}
             </div>
             <div className="mt-[0.5cqh] text-center text-[0.56cqw] font-bold text-[#8FA4B5] shrink-0">
-              D&amp;Dで追加・入替・外す（タップ／1.5秒ホバーで詳細）
+              D&amp;Dで追加・入替・外す（タップ／0.5秒ホバーで詳細）
             </div>
 
             {/* Bottom Tapered Antique-Gold Action Button(s) */}
@@ -1102,8 +1102,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                                 {card.name}
                               </div>
                               <div className="font-num text-[0.62cqw] font-black text-[#FFE08A] leading-none tabular-nums">
-                                威力 {card.powerMin}-{card.powerMax}
-                                {card.hits > 1 ? ` ×${card.hits}` : ''}
+                                {getCardDisplayRange(card).compactLabel}
                               </div>
                             </div>
 
@@ -1903,7 +1902,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                       </div>
                       <div className="text-[12px] font-black text-white">{card.name}</div>
                       <div className="font-num text-[10px] font-bold text-[#FFE08A]">
-                        威力 {card.powerMin}-{card.powerMax}{card.hits > 1 ? ` ×${card.hits}` : ''}
+                        {getCardDisplayRange(card).compactLabel}
                       </div>
                       <div className="text-[10px] text-[#E0D6C4] line-clamp-2">{card.description}</div>
                     </button>

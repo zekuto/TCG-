@@ -160,7 +160,7 @@ export const CHARACTER_ICON_OPTIONS: { id: string; label: string }[] = [
 export const CHARACTER_SKILLS: CharacterSkill[] = [
   { id: 'vanguard_strike', name: '先陣の一撃', role: 'attacker', tag: 'ATK+', description: '開始時、自身のATK+15%' },
   { id: 'swift_fang', name: '疾風の牙', role: 'attacker', tag: 'SPD+', description: '開始時、自身のSPD+15%' },
-  { id: 'crimson_surge', name: '紅蓮の連撃', role: 'attacker', tag: '突破', description: '攻撃カード使用時、ダメージ+4' },
+  { id: 'crimson_surge', name: '紅蓮の連撃', role: 'attacker', tag: '突破', description: '攻撃タイプカード使用時、ダメージ+4' },
   { id: 'iron_bulwark', name: '鉄壁の構え', role: 'defender', tag: 'DEF+', description: '開始時、自身のDEF+20%' },
   { id: 'bastion_guard', name: '守護の誓い', role: 'defender', tag: '守護', description: '開始時、自身に盾+14' },
   { id: 'stone_resolve', name: '磐石の意志', role: 'defender', tag: '耐性', description: 'HP50%以下の時、被ダメージ-22%' },
@@ -186,7 +186,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_wolf',
     color: 'crimson',
     skillId: 'vanguard_strike',
-    skillCardIds: ['sc_slash', 'sc_slash', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_guard'],
+    skillCardIds: ['sc_slash', 'sc_slash', 'sc_slash', 'sc_thrust', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_guard', 'sc_parry'],
     quote: '',
     stats: { hp: 70, atk: 70, def: 45, spd: 55 },
   },
@@ -199,7 +199,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_golem',
     color: 'slate',
     skillId: 'iron_bulwark',
-    skillCardIds: ['sc_guard', 'sc_guard', 'sc_parry', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis'],
+    skillCardIds: ['sc_guard', 'sc_guard', 'sc_guard', 'sc_parry', 'sc_parry', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis', 'sc_slash'],
     quote: '',
     stats: { hp: 100, atk: 35, def: 75, spd: 30 },
   },
@@ -212,7 +212,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_deer',
     color: 'emerald',
     skillId: 'warm_breeze',
-    skillCardIds: ['sc_breath', 'sc_breath', 'sc_mend', 'sc_mend', 'sc_cheer', 'sc_sanctuary'],
+    skillCardIds: ['sc_breath', 'sc_breath', 'sc_breath', 'sc_mend', 'sc_mend', 'sc_cheer', 'sc_cheer', 'sc_sanctuary', 'sc_guard'],
     quote: '',
     stats: { hp: 75, atk: 35, def: 55, spd: 75 },
   },
@@ -225,7 +225,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_owl',
     color: 'azure',
     skillId: 'keen_order',
-    skillCardIds: ['sc_feint', 'sc_feint', 'sc_focus', 'sc_command', 'sc_command', 'sc_checkmate'],
+    skillCardIds: ['sc_feint', 'sc_feint', 'sc_feint', 'sc_focus', 'sc_focus', 'sc_command', 'sc_command', 'sc_checkmate', 'sc_parry'],
     quote: '',
     stats: { hp: 65, atk: 50, def: 50, spd: 75 },
   },
@@ -238,7 +238,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_boar',
     color: 'amber',
     skillId: 'crimson_surge',
-    skillCardIds: ['sc_slash', 'sc_thrust', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_parry'],
+    skillCardIds: ['sc_slash', 'sc_slash', 'sc_thrust', 'sc_thrust', 'sc_flurry', 'sc_flurry', 'sc_crimson_break', 'sc_parry', 'sc_guard'],
     quote: '',
     stats: { hp: 80, atk: 75, def: 40, spd: 45 },
   },
@@ -251,7 +251,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_turtle',
     color: 'azure',
     skillId: 'bastion_guard',
-    skillCardIds: ['sc_guard', 'sc_parry', 'sc_parry', 'sc_iron_wall', 'sc_aegis', 'sc_mend'],
+    skillCardIds: ['sc_guard', 'sc_guard', 'sc_parry', 'sc_parry', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis', 'sc_mend', 'sc_breath'],
     quote: '',
     stats: { hp: 105, atk: 30, def: 80, spd: 25 },
   },
@@ -264,7 +264,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mana_sun',
     color: 'amber',
     skillId: 'battle_hymn',
-    skillCardIds: ['sc_breath', 'sc_mend', 'sc_cheer', 'sc_cheer', 'sc_sanctuary', 'sc_command'],
+    skillCardIds: ['sc_breath', 'sc_breath', 'sc_mend', 'sc_mend', 'sc_cheer', 'sc_cheer', 'sc_sanctuary', 'sc_command', 'sc_focus'],
     quote: '',
     stats: { hp: 70, atk: 45, def: 55, spd: 70 },
   },
@@ -277,7 +277,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_hawk',
     color: 'violet',
     skillId: 'swift_fang',
-    skillCardIds: ['sc_feint', 'sc_slash', 'sc_flurry', 'sc_flurry', 'sc_thrust', 'sc_focus'],
+    skillCardIds: ['sc_feint', 'sc_feint', 'sc_slash', 'sc_slash', 'sc_flurry', 'sc_flurry', 'sc_thrust', 'sc_focus', 'sc_crimson_break'],
     quote: '',
     stats: { hp: 60, atk: 65, def: 35, spd: 80 },
   },
@@ -290,7 +290,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_bear',
     color: 'emerald',
     skillId: 'stone_resolve',
-    skillCardIds: ['sc_guard', 'sc_guard', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis', 'sc_breath'],
+    skillCardIds: ['sc_guard', 'sc_guard', 'sc_guard', 'sc_parry', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis', 'sc_breath', 'sc_mend'],
     quote: '',
     stats: { hp: 110, atk: 50, def: 60, spd: 20 },
   },
@@ -303,7 +303,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_fox',
     color: 'violet',
     skillId: 'sight_shift',
-    skillCardIds: ['sc_feint', 'sc_focus', 'sc_focus', 'sc_command', 'sc_checkmate', 'sc_slash'],
+    skillCardIds: ['sc_feint', 'sc_feint', 'sc_focus', 'sc_focus', 'sc_command', 'sc_command', 'sc_checkmate', 'sc_slash', 'sc_flurry'],
     quote: '',
     stats: { hp: 60, atk: 60, def: 45, spd: 75 },
   },
@@ -316,7 +316,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mon_dragon',
     color: 'crimson',
     skillId: 'crimson_surge',
-    skillCardIds: ['sc_slash', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_crimson_break', 'sc_cheer'],
+    skillCardIds: ['sc_slash', 'sc_slash', 'sc_thrust', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_crimson_break', 'sc_cheer', 'sc_parry'],
     quote: '',
     stats: { hp: 80, atk: 80, def: 40, spd: 40 },
   },
@@ -329,7 +329,7 @@ const DEFAULT_CHARACTERS_RAW: CharacterConfig[] = [
     icon: 'mana_crystal',
     color: 'slate',
     skillId: 'calm_veil',
-    skillCardIds: ['sc_breath', 'sc_guard', 'sc_mend', 'sc_cheer', 'sc_sanctuary', 'sc_focus'],
+    skillCardIds: ['sc_breath', 'sc_breath', 'sc_guard', 'sc_guard', 'sc_mend', 'sc_mend', 'sc_cheer', 'sc_sanctuary', 'sc_focus'],
     quote: '',
     stats: { hp: 80, atk: 40, def: 65, spd: 55 },
   },
@@ -439,6 +439,21 @@ export function isCharacterCustomized(char: CharacterConfig): boolean {
   );
 }
 
+const LEGACY_DEFAULT_DECKS: Record<string, string[]> = {
+  char_01: ['sc_slash', 'sc_slash', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_guard'],
+  char_02: ['sc_guard', 'sc_guard', 'sc_parry', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis'],
+  char_03: ['sc_breath', 'sc_breath', 'sc_mend', 'sc_mend', 'sc_cheer', 'sc_sanctuary'],
+  char_04: ['sc_feint', 'sc_feint', 'sc_focus', 'sc_command', 'sc_command', 'sc_checkmate'],
+  char_05: ['sc_slash', 'sc_thrust', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_parry'],
+  char_06: ['sc_guard', 'sc_parry', 'sc_parry', 'sc_iron_wall', 'sc_aegis', 'sc_mend'],
+  char_07: ['sc_breath', 'sc_mend', 'sc_cheer', 'sc_cheer', 'sc_sanctuary', 'sc_command'],
+  char_08: ['sc_feint', 'sc_slash', 'sc_flurry', 'sc_flurry', 'sc_thrust', 'sc_focus'],
+  char_09: ['sc_guard', 'sc_guard', 'sc_iron_wall', 'sc_iron_wall', 'sc_aegis', 'sc_breath'],
+  char_10: ['sc_feint', 'sc_focus', 'sc_focus', 'sc_command', 'sc_checkmate', 'sc_slash'],
+  char_11: ['sc_slash', 'sc_thrust', 'sc_flurry', 'sc_crimson_break', 'sc_crimson_break', 'sc_cheer'],
+  char_12: ['sc_breath', 'sc_guard', 'sc_mend', 'sc_cheer', 'sc_sanctuary', 'sc_focus'],
+};
+
 export function sanitizeCharacter(raw: unknown, fallback: CharacterConfig): CharacterConfig {
   if (!raw || typeof raw !== 'object') return cloneCharacter(fallback);
   const obj = raw as Partial<CharacterConfig>;
@@ -466,6 +481,12 @@ export function sanitizeCharacter(raw: unknown, fallback: CharacterConfig): Char
     def: typeof rawStats.def === 'number' ? clampStat('def', rawStats.def) : fallback.stats.def,
     spd: typeof rawStats.spd === 'number' ? clampStat('spd', rawStats.spd) : fallback.stats.spd,
   };
+  const sanitizedCards = sanitizeSkillCardIds(obj.skillCardIds, fallback.skillCardIds);
+  const legacyDefault = LEGACY_DEFAULT_DECKS[fallback.id];
+  const skillCardIds =
+    legacyDefault && areSkillCardIdsEqual(sanitizedCards, legacyDefault)
+      ? [...fallback.skillCardIds]
+      : sanitizedCards;
   return {
     id: fallback.id,
     slotNumber: fallback.slotNumber,
@@ -481,7 +502,7 @@ export function sanitizeCharacter(raw: unknown, fallback: CharacterConfig): Char
     icon: validIcon,
     color: validColor,
     skillId: validSkill,
-    skillCardIds: sanitizeSkillCardIds(obj.skillCardIds, fallback.skillCardIds),
+    skillCardIds,
     quote: '',
     stats,
   };

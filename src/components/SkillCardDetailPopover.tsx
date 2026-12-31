@@ -1,6 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, Shield, Swords, X, Zap } from 'lucide-react';
-import type { SkillCardDef } from '../game/skillCards';
+import {
+  AEGIS_TEAM_RATIO,
+  CHEER_ATK_BUFF,
+  COMMAND_ATK_BUFF,
+  HEAL_POWER_MULT,
+  HEAL_SPD_RATIO,
+  MAX_ATK_BUFF,
+  MIN_AEGIS_SHIELD,
+  MIN_ATTACK_DAMAGE,
+  MIN_HEAL_GAIN,
+  MIN_SHIELD_GAIN,
+  SANCTUARY_FLAT_SHIELD,
+  SANCTUARY_TEAM_RATIO,
+  SHIELD_DEF_RATIO,
+  SHIELD_POWER_MULT,
+  type SkillCardDef,
+} from '../game/skillCards';
 import { ROLE_META, type CharacterRole } from '../game/characters';
 import { CardPictogram } from '../game/pictograms';
 
@@ -27,45 +43,58 @@ const RARITY_COLOR: Record<SkillCardDef['rarity'], string> = {
   SR: '#FFE074',
 };
 
-const HOVER_DELAY_MS = 1500;
+const HOVER_DELAY_MS = 500;
 
 export function getCardNumericSummary(card: SkillCardDef): {
   label: string;
   range: string;
 } {
   if (card.role === 'defender') {
-    const minVal = Math.max(
-      card.id === 'sc_aegis' ? 5 : 6,
-      Math.round(card.powerMin * 1.6 * (card.id === 'sc_aegis' ? 0.78 : 1)),
-    );
-    const maxVal = Math.max(
-      card.id === 'sc_aegis' ? 5 : 6,
-      Math.round(card.powerMax * 1.6 * (card.id === 'sc_aegis' ? 0.78 : 1)),
-    );
+    const minVal = Math.round(card.powerMin * SHIELD_POWER_MULT);
+    const maxVal = Math.round(card.powerMax * SHIELD_POWER_MULT);
+    const defPct = Math.round(SHIELD_DEF_RATIO * 100);
+    if (card.id === 'sc_aegis') {
+      const teamPct = Math.round(AEGIS_TEAM_RATIO * 100);
+      return {
+        label: '全体盾(基礎)',
+        range: `(${minVal}〜${maxVal} + DEF×${defPct}%)×${teamPct}%（最低${MIN_AEGIS_SHIELD}）`,
+      };
+    }
     return {
-      label: card.id === 'sc_aegis' ? '全体盾(基礎)' : '盾(基礎)',
-      range: `${minVal}〜${maxVal} + DEF×${card.id === 'sc_aegis' ? '17%' : '22%'}`,
+      label: '自身盾(基礎)',
+      range: `${minVal}〜${maxVal} + DEF×${defPct}%（最低${MIN_SHIELD_GAIN}）`,
     };
   }
   if (card.role === 'supporter') {
     if (card.id === 'sc_cheer') {
-      return { label: '全体強化', range: 'ATK +8（上限 +18）' };
+      return { label: '全体強化', range: `ATK +${CHEER_ATK_BUFF}（上限 +${MAX_ATK_BUFF}）` };
     }
-    const mult = card.id === 'sc_sanctuary' ? 0.75 : 1;
-    const minVal = Math.round(card.powerMin * 1.7 * mult);
-    const maxVal = Math.round(card.powerMax * 1.7 * mult);
+    const minVal = Math.round(card.powerMin * HEAL_POWER_MULT);
+    const maxVal = Math.round(card.powerMax * HEAL_POWER_MULT);
+    const spdPct = Math.round(HEAL_SPD_RATIO * 100);
+    if (card.id === 'sc_sanctuary') {
+      const teamPct = Math.round(SANCTUARY_TEAM_RATIO * 100);
+      return {
+        label: '全体回復/盾',
+        range: `(${minVal}〜${maxVal} + SPD×${spdPct}%)×${teamPct}%・盾+${SANCTUARY_FLAT_SHIELD}`,
+      };
+    }
     return {
-      label: card.id === 'sc_sanctuary' ? '全体回復(基礎)' : '回復(基礎)',
-      range: `${minVal}〜${maxVal} + SPD×${card.id === 'sc_sanctuary' ? '11%' : '14%'}${
-        card.id === 'sc_sanctuary' ? '・盾+6' : ''
-      }`,
+      label: '最低HP回復',
+      range: `${minVal}〜${maxVal} + SPD×${spdPct}%（最低${MIN_HEAL_GAIN}）`,
     };
   }
   const hitSuffix =
     card.hits > 1 ? ` ×${card.hits}（計${card.powerMin * card.hits}〜${card.powerMax * card.hits}）` : '';
+  if (card.id === 'sc_command') {
+    return {
+      label: '威力/全体強化',
+      range: `${card.powerMin}〜${card.powerMax}（最低${MIN_ATTACK_DAMAGE}）/ ATK+${COMMAND_ATK_BUFF}`,
+    };
+  }
   return {
-    label: card.id === 'sc_command' ? '威力/全体強化' : '威力',
-    range: `${card.powerMin}〜${card.powerMax}${hitSuffix}`,
+    label: '威力',
+    range: `${card.powerMin}〜${card.powerMax}${hitSuffix}（最低${MIN_ATTACK_DAMAGE}）`,
   };
 }
 
