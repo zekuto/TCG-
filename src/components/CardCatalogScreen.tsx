@@ -48,6 +48,7 @@ import {
   SkillCardRarity,
   THRUST_DEF_RATIO,
   getAverageSkillCardCost,
+  getBattleStartActorStats,
   getCardDisplayRange,
 } from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
@@ -740,11 +741,17 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
           <div className="grid grid-cols-3 gap-1">
             {deckCards.map(({ card, key }) => {
               const meta = ROLE_GLOW[card.role];
+              const charActorStats = getBattleStartActorStats(char);
+              const disp = getCardDisplayRange(card, charActorStats);
               return (
                 <button
                   key={key}
                   type="button"
-                  {...cardDetail.getBindProps(card, { sourceKey: key, disableClick: true })}
+                  {...cardDetail.getBindProps(card, {
+                    sourceKey: key,
+                    disableClick: true,
+                    actorStats: charActorStats,
+                  })}
                   onClick={() => {
                     cardDetail.hideDetail();
                     onUiClick?.();
@@ -764,6 +771,12 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
                   <div className="text-[9px] font-black text-[#FFF5DD] truncate leading-tight">
                     {card.name}
                   </div>
+                  <div className="font-num text-[7.5px] font-bold text-[#D9D0BF] leading-none tabular-nums truncate">
+                    {disp.baseShort}
+                    {disp.actualShort !== null && (
+                      <span className="text-[#7CF0E6] ml-[1px]">({disp.actualShort})</span>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -775,12 +788,12 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
 
   /* ===== Theater 3-Panel Hub inside the hanging projection frame ===== */
   const renderTheaterHub = () => (
-    <div className="w-full h-full grid grid-cols-1 md:grid-cols-[53.5%_46.5%] gap-1.5 md:gap-[0.55cqw] p-1.5 md:p-[0.6cqw] bg-[#0B0806]">
+    <div className="w-full h-full grid grid-cols-1 landscape-sm:grid-cols-[53.5%_46.5%] lg:grid-cols-[53.5%_46.5%] gap-2 lg:gap-[0.55cqw] p-2 lg:p-[0.6cqw] bg-[#0B0806]">
       {/* LEFT BIG PANEL: スキルカード (matches メインストーリー) */}
       <button
         type="button"
         onClick={() => switchView('cards')}
-        className="group relative min-h-[210px] md:min-h-0 w-full h-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
+        className="group relative min-h-[210px] landscape-sm:min-h-0 lg:min-h-0 w-full h-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
       >
         <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.035]">
           <AltarIllustrationSvg />
@@ -789,24 +802,24 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
 
         {/* Centered Title framed by delicate golden horizontal rules */}
         <div className="relative z-10 w-full h-full flex flex-col items-center justify-center px-4">
-          <div className="w-[74%] h-[1.5px] mb-3 md:mb-[1.2cqh]" style={TITLE_RULE_STYLE} />
-          <div className="text-[28px] md:text-[3.3cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] group-hover:text-[#FFF7DF] transition-colors leading-none">
+          <div className="w-[74%] h-[1.5px] mb-3 landscape-sm:mb-2 lg:mb-[1.2cqh]" style={TITLE_RULE_STYLE} />
+          <div className="text-[28px] sm:text-[34px] landscape-sm:text-[24px] lg:text-[3.3cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] group-hover:text-[#FFF7DF] transition-colors leading-none">
             スキルカード
           </div>
-          <div className="w-[74%] h-[1.5px] mt-3 md:mt-[1.2cqh]" style={TITLE_RULE_STYLE} />
-          <div className="mt-2 md:mt-[1.0cqh] font-num text-[11px] md:text-[0.86cqw] font-bold tracking-[0.14em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+          <div className="w-[74%] h-[1.5px] mt-3 landscape-sm:mt-2 lg:mt-[1.2cqh]" style={TITLE_RULE_STYLE} />
+          <div className="mt-2 landscape-sm:mt-1.5 lg:mt-[1.0cqh] font-num text-[11px] sm:text-[13px] landscape-sm:text-[10.5px] lg:text-[0.86cqw] font-bold tracking-[0.14em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
             全 {SKILL_CARDS.length} 種 · 攻撃 / 防御 / 支援 / 戦術
           </div>
         </div>
       </button>
 
       {/* RIGHT COLUMN: Two stacked panels */}
-      <div className="flex flex-col gap-1.5 md:gap-[0.55cqw] min-h-0 h-full">
+      <div className="flex flex-col gap-2 lg:gap-[0.55cqw] min-h-0 h-full">
         {/* RIGHT TOP PANEL: キャラクター (matches 人格ストーリー with 6×2 muted character portraits) */}
         <button
           type="button"
           onClick={() => switchView('characters')}
-          className="group relative flex-1 min-h-[140px] md:min-h-0 w-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
+          className="group relative flex-1 min-h-[140px] landscape-sm:min-h-0 lg:min-h-0 w-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
         >
           {/* Faint desaturated 6×2 portrait wall echoing 人格ストーリー */}
           <div className="absolute inset-0 grid grid-cols-6 grid-rows-2 gap-[3px] p-[6px] bg-[#120F0C] transition-transform duration-500 ease-out group-hover:scale-[1.03]">
@@ -844,12 +857,12 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/55 group-hover:via-black/22 transition-colors" />
 
           <div className="relative z-10 w-full h-full flex flex-col items-center justify-center px-3">
-            <div className="w-[78%] h-[1.5px] mb-2 md:mb-[0.9cqh]" style={TITLE_RULE_STYLE} />
-            <div className="text-[22px] md:text-[2.45cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.98)] group-hover:text-[#FFF7DF] transition-colors leading-none">
+            <div className="w-[78%] h-[1.5px] mb-2 landscape-sm:mb-1 lg:mb-[0.9cqh]" style={TITLE_RULE_STYLE} />
+            <div className="text-[22px] sm:text-[26px] landscape-sm:text-[18px] lg:text-[2.45cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.98)] group-hover:text-[#FFF7DF] transition-colors leading-none">
               キャラクター
             </div>
-            <div className="w-[78%] h-[1.5px] mt-2 md:mt-[0.9cqh]" style={TITLE_RULE_STYLE} />
-            <div className="mt-1.5 md:mt-[0.7cqh] font-num text-[10px] md:text-[0.78cqw] font-bold tracking-[0.12em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+            <div className="w-[78%] h-[1.5px] mt-2 landscape-sm:mt-1 lg:mt-[0.9cqh]" style={TITLE_RULE_STYLE} />
+            <div className="mt-1.5 landscape-sm:mt-1 lg:mt-[0.7cqh] font-num text-[10.5px] sm:text-[12px] landscape-sm:text-[9.5px] lg:text-[0.78cqw] font-bold tracking-[0.12em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
               全 {roster.length} 人 · 能力 / パッシブ / 所持デッキ
             </div>
           </div>
@@ -859,7 +872,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
         <button
           type="button"
           onClick={() => switchView('rules')}
-          className="group relative flex-1 min-h-[140px] md:min-h-0 w-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
+          className="group relative flex-1 min-h-[140px] landscape-sm:min-h-0 lg:min-h-0 w-full rounded-[3px] border border-[#4D3B28]/80 hover:border-[#E5C27D] overflow-hidden cursor-pointer text-center transition-all focus:outline-none"
         >
           <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.03]">
             <ArchiveRoomSvg />
@@ -867,12 +880,12 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/22 to-black/48 group-hover:via-black/10 transition-colors" />
 
           <div className="relative z-10 w-full h-full flex flex-col items-center justify-center px-3">
-            <div className="w-[78%] h-[1.5px] mb-2 md:mb-[0.9cqh]" style={TITLE_RULE_STYLE} />
-            <div className="text-[22px] md:text-[2.45cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.98)] group-hover:text-[#FFF7DF] transition-colors leading-none">
+            <div className="w-[78%] h-[1.5px] mb-2 landscape-sm:mb-1 lg:mb-[0.9cqh]" style={TITLE_RULE_STYLE} />
+            <div className="text-[22px] sm:text-[26px] landscape-sm:text-[18px] lg:text-[2.45cqw] font-black tracking-[0.06em] text-[#EFE4CA] drop-shadow-[0_3px_12px_rgba(0,0,0,0.98)] group-hover:text-[#FFF7DF] transition-colors leading-none">
               効果・パッシブ
             </div>
-            <div className="w-[78%] h-[1.5px] mt-2 md:mt-[0.9cqh]" style={TITLE_RULE_STYLE} />
-            <div className="mt-1.5 md:mt-[0.7cqh] font-num text-[10px] md:text-[0.78cqw] font-bold tracking-[0.12em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+            <div className="w-[78%] h-[1.5px] mt-2 landscape-sm:mt-1 lg:mt-[0.9cqh]" style={TITLE_RULE_STYLE} />
+            <div className="mt-1.5 landscape-sm:mt-1 lg:mt-[0.7cqh] font-num text-[10.5px] sm:text-[12px] landscape-sm:text-[9.5px] lg:text-[0.78cqw] font-bold tracking-[0.12em] text-[#D8C7A4]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
               計算式 · パッシブ全 {CHARACTER_SKILLS.length} 種
             </div>
           </div>
@@ -1270,12 +1283,12 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
                 },
                 {
                   label: '自身シールド（防御）',
-                  formula: `威力×${SHIELD_POWER_MULT} + DEF×${Math.round(SHIELD_DEF_RATIO * 100)}%（最低${MIN_SHIELD_GAIN}）`,
+                  formula: `威力×${SHIELD_POWER_MULT} + DEF×${Math.round(SHIELD_DEF_RATIO * 100)}%（最低${MIN_SHIELD_GAIN}・既存より大きい値のみ上書き）`,
                   color: '#93D4FF',
                 },
                 {
                   label: '全体シールド（不落の誓盾）',
-                  formula: `(威力×${SHIELD_POWER_MULT} + DEF×${Math.round(SHIELD_DEF_RATIO * 100)}%)×${Math.round(AEGIS_TEAM_RATIO * 100)}%（最低${MIN_AEGIS_SHIELD}）`,
+                  formula: `(威力×${SHIELD_POWER_MULT} + DEF×${Math.round(SHIELD_DEF_RATIO * 100)}%)×${Math.round(AEGIS_TEAM_RATIO * 100)}%（最低${MIN_AEGIS_SHIELD}・既存より大きい値のみ上書き）`,
                   color: '#93D4FF',
                 },
                 {
@@ -1285,7 +1298,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
                 },
                 {
                   label: '全体回復（翠風の加護）',
-                  formula: `(威力×${HEAL_POWER_MULT} + SPD×${Math.round(HEAL_SPD_RATIO * 100)}%)×${Math.round(SANCTUARY_TEAM_RATIO * 100)}% ＋ 盾+${SANCTUARY_FLAT_SHIELD}`,
+                  formula: `(威力×${HEAL_POWER_MULT} + SPD×${Math.round(HEAL_SPD_RATIO * 100)}%)×${Math.round(SANCTUARY_TEAM_RATIO * 100)}% ＋ 盾${SANCTUARY_FLAT_SHIELD}（上位上書き）`,
                   color: '#A2F5AE',
                 },
                 {
@@ -1351,7 +1364,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#0A0705] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#0A0705] text-[#F2E9CE] flex items-center justify-center">
       {/* Dark Vintage Control-Room Background */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -1364,7 +1377,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
       {/* ===== DESKTOP 16:9 STAGE (faithful reproduction of reference theater layout) ===== */}
       <div className="console-stage relative flex flex-col">
         {/* Background vintage CRT / rack silhouettes */}
-        <div className="hidden md:block pointer-events-none absolute inset-0 overflow-hidden opacity-35">
+        <div className="hidden lg:block pointer-events-none absolute inset-0 overflow-hidden opacity-35">
           {/* Upper wall rack */}
           <div className="absolute left-[38%] top-[0%] w-[19%] h-[8%] border border-[#3E2F21] bg-[#16100B]" />
           <div className="absolute left-[59%] top-[0%] w-[18%] h-[7%] border border-[#3E2F21] bg-[#140E09] grid grid-cols-6 gap-[3px] p-[4px]">
@@ -1385,7 +1398,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
           viewBox="0 0 1600 900"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="hidden md:block pointer-events-none absolute inset-0 w-full h-full z-0"
+          className="hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-0"
         >
           <defs>
             <linearGradient id="projBeam" x1="100%" y1="90%" x2="25%" y2="0%">
@@ -1399,7 +1412,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
         </svg>
 
         {/* ===== DESKTOP HANGING CHAINS & PROJECTION SCREEN ===== */}
-        <div className="hidden md:block absolute inset-0 z-10 pointer-events-none">
+        <div className="hidden lg:block absolute inset-0 z-10 pointer-events-none">
           {/* Twin ceiling chains for Main Screen Left bracket */}
           <div
             className="absolute top-0 flex flex-col items-center"
@@ -1628,30 +1641,30 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
           </div>
         </div>
 
-        {/* ===== MOBILE LAYOUT (< 768px) ===== */}
-        <div className="md:hidden relative z-10 flex-1 min-h-0 flex flex-col px-3 pt-3 pb-2 gap-2.5 overflow-hidden">
+        {/* ===== MOBILE & PORTRAIT TABLET LAYOUT (< 1024px) ===== */}
+        <div className="lg:hidden relative z-10 flex-1 min-h-0 flex flex-col pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.35rem,env(safe-area-inset-top))] pb-2 landscape-sm:pb-1 gap-2.5 landscape-sm:gap-1.5 overflow-hidden">
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
               type="button"
               onClick={() => switchView('hub')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border border-[#B58C5A] bg-gradient-to-b from-[#3A281A] to-[#1A120C] text-[#F5E6C8] text-[13px] font-black cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[40px] landscape-sm:min-h-[34px] px-3.5 landscape-sm:px-3 py-2 landscape-sm:py-1 rounded-[3px] border border-[#B58C5A] bg-gradient-to-b from-[#3A281A] to-[#1A120C] text-[#F5E6C8] text-[13px] landscape-sm:text-[12px] font-black cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-[#FFE08A]" />
+              <BookOpen className="w-4 h-4 landscape-sm:w-3.5 landscape-sm:h-3.5 text-[#FFE08A]" />
               図鑑
             </button>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 landscape-sm:gap-1.5">
               <button
                 type="button"
                 onClick={handleOpenFormation}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[3px] border border-[#A83A2F] bg-[#5C1812] text-[#F5E8CE] text-[11px] font-black cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] landscape-sm:min-h-[34px] px-3 landscape-sm:px-2.5 py-2 landscape-sm:py-1 rounded-[3px] border border-[#A83A2F] bg-[#5C1812] text-[#F5E8CE] text-[12px] landscape-sm:text-[11px] font-black cursor-pointer"
               >
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-4 h-4 landscape-sm:w-3.5 landscape-sm:h-3.5" />
                 編成ノート
               </button>
               <button
                 type="button"
                 onClick={handleToggleSound}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] border border-[#8B7F6E] bg-[#2C2620] text-[#E6DAC2] cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 landscape-sm:w-[34px] landscape-sm:h-[34px] rounded-[3px] border border-[#8B7F6E] bg-[#2C2620] text-[#E6DAC2] cursor-pointer"
                 aria-label="サウンド切替"
               >
                 {isMuted ? <VolumeX className="w-4 h-4 text-[#FF8C7A]" /> : <Volume2 className="w-4 h-4 text-[#9BE8AE]" />}
@@ -1687,14 +1700,14 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
         />
       </div>
 
-      {/* Mobile Detail Sheet */}
+      {/* Mobile & Tablet Detail Sheet */}
       {mobileDetailOpen && (view === 'cards' || view === 'characters') && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3"
+          className="lg:hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           onClick={() => setMobileDetailOpen(false)}
         >
           <div
-            className="w-full max-w-[360px] max-h-[82vh] overflow-y-auto rounded-[5px] border-[2px] border-[#C59853] bg-gradient-to-b from-[#1A1F26] to-[#0B0E12] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)]"
+            className="w-full max-w-[380px] max-h-[82dvh] overflow-y-auto rounded-[5px] border-[2px] border-[#C59853] bg-gradient-to-b from-[#1A1F26] to-[#0B0E12] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2.5">
@@ -1704,7 +1717,7 @@ export const CardCatalogScreen: React.FC<CardCatalogScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileDetailOpen(false)}
-                className="p-1 text-[#C8BEB0] hover:text-white cursor-pointer"
+                className="w-8 h-8 -mr-1 -my-1 flex items-center justify-center text-[#C8BEB0] hover:text-white cursor-pointer"
                 aria-label="閉じる"
               >
                 <X className="w-4 h-4" />

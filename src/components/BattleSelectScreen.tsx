@@ -163,7 +163,7 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#100C09] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#100C09] text-[#F2E9CE] flex items-center justify-center">
       {/* Dark industrial backdrop */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -173,11 +173,11 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
         }}
       />
 
-      {/* ===== Proportional 16:9 Stage (matches 202612_3_a1482e88.JPG) ===== */}
+      {/* ===== Proportional 16:9 Stage (>= 1024px) ===== */}
       <div className="console-stage flex flex-col">
         {/* Industrial conduits, analog dials & lower rocker panel matching screenshot */}
         <svg
-          className="pointer-events-none hidden md:block absolute inset-0 w-full h-full opacity-38"
+          className="pointer-events-none hidden lg:block absolute inset-0 w-full h-full opacity-38"
           viewBox="0 0 1920 1080"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -211,8 +211,8 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
           <line x1="1474" y1="862" x2="1746" y2="862" stroke="#6E8282" strokeWidth="2" strokeDasharray="6 6" />
         </svg>
 
-        {/* ===== DESKTOP EXACT 16:9 LAYOUT ===== */}
-        <div className="hidden md:block absolute inset-0 z-10">
+        {/* ===== DESKTOP EXACT 16:9 LAYOUT (>= 1024px) ===== */}
+        <div className="hidden lg:block absolute inset-0 z-10">
           {/* Left Column: Top Event Card (x:4.1% y:13.5% w:18.8% h:44.8%) */}
           <button
             type="button"
@@ -566,9 +566,9 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
           </section>
         </div>
 
-        {/* ===== MOBILE LAYOUT (< 768px) ===== */}
-        <div className="md:hidden relative z-10 flex-1 min-h-0 flex flex-col gap-2.5 px-3 pt-3 pb-1 overflow-hidden">
-          <div className="flex gap-2 overflow-x-auto pb-1 shrink-0">
+        {/* ===== MOBILE & PORTRAIT TABLET LAYOUT (< 1024px) ===== */}
+        <div className="lg:hidden relative z-10 flex-1 min-h-0 flex flex-col landscape-sm:flex-row gap-3 md:gap-4 landscape-sm:gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.4rem,env(safe-area-inset-top))] pb-1 overflow-hidden">
+          <div className="flex md:grid md:grid-cols-5 landscape-sm:flex landscape-sm:flex-col landscape-sm:w-[168px] landscape-sm:overflow-y-auto landscape-sm:overflow-x-hidden landscape-sm:pb-0 gap-2 md:gap-3 landscape-sm:gap-1.5 overflow-x-auto touch-scroll-x pb-1 shrink-0">
             {BATTLE_MODES.map((mode) => {
               const active = mode.id === selectedMode.id;
               return (
@@ -580,33 +580,70 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                     setSelectedModeId(mode.id);
                   }}
                   style={{
-                    borderColor: mode.borderColor,
+                    borderColor: active ? '#FFE08A' : mode.borderColor,
                     background: mode.bgGradient,
                   }}
                   className={[
-                    'px-3 py-2 rounded border-2 shrink-0 text-center cursor-pointer',
-                    active ? 'brightness-125' : 'opacity-80',
+                    'min-h-[48px] md:min-h-[68px] landscape-sm:min-h-[38px] landscape-sm:flex-1 px-3.5 md:px-2.5 landscape-sm:px-2.5 py-2 landscape-sm:py-1 rounded-md border-2 shrink-0 flex flex-col landscape-sm:items-start items-center justify-center gap-0.5 text-center landscape-sm:text-left cursor-pointer transition-all',
+                    active ? 'brightness-125 shadow-[0_0_16px_rgba(234,183,49,0.35)]' : 'opacity-80',
                   ].join(' ')}
                 >
-                  <div className="text-[12px] font-black whitespace-nowrap" style={{ color: mode.textColor }}>
+                  <span className="font-num text-[9px] font-bold tracking-wider opacity-80 leading-none" style={{ color: mode.textColor }}>
+                    {mode.sectorCode}
+                  </span>
+                  <div className="text-[12px] md:text-[13px] landscape-sm:text-[12px] font-black whitespace-nowrap leading-tight" style={{ color: mode.textColor }}>
                     {mode.name}
                   </div>
                 </button>
               );
             })}
           </div>
-          <div className="flex-1 min-h-0 rounded-lg border-2 border-[#9C6C3A] bg-[#140505] p-3 flex flex-col justify-between relative overflow-hidden">
-            <div>
-              <div className="text-[10px] font-num font-bold text-[#FFE08A]">{selectedMode.sectorLabel}</div>
-              <div className="text-[22px] font-black text-white">{selectedMode.name}</div>
-              <p className="text-[12px] text-[#EBDAD5] mt-1">{selectedMode.description}</p>
+          <div
+            className="flex-1 min-h-0 rounded-lg border-2 border-[#9C6C3A] p-4 md:p-6 landscape-sm:p-3 flex flex-col justify-between relative overflow-hidden"
+            style={{ background: selectedMode.bgGradient }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1 landscape-sm:space-y-0.5 min-w-0">
+                <div className="text-[11px] landscape-sm:text-[10px] font-num font-bold tracking-[0.2em] text-[#FFE08A]">
+                  {selectedMode.sectorLabel}
+                </div>
+                <div className="text-[24px] md:text-[32px] landscape-sm:text-[20px] font-black text-white leading-tight truncate">
+                  {selectedMode.name}
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-[12px] md:text-[13px] landscape-sm:text-[11px] font-bold text-[#FFE8A6]/90">
+                  <Target className="w-4 h-4 landscape-sm:w-3.5 landscape-sm:h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {selectedMode.id === 'online_pvp'
+                      ? 'リアルタイムPVP（WebSocket通信）'
+                      : `相手: ${selectedMode.enemyDeckName}（${selectedMode.difficulty === 'hard' ? 'つよい' : 'ふつう'}）`}
+                  </span>
+                </div>
+              </div>
+              <div
+                className="w-16 h-16 md:w-20 md:h-20 landscape-sm:w-12 landscape-sm:h-12 rounded-full border-2 flex items-center justify-center shrink-0 bg-black/35"
+                style={{ borderColor: selectedMode.borderColor }}
+              >
+                <CardPictogram
+                  id={selectedMode.icon}
+                  color={selectedMode.textColor}
+                  accent="#140505"
+                  className="w-10 h-10 md:w-12 md:h-12 landscape-sm:w-7 landscape-sm:h-7"
+                />
+              </div>
             </div>
+
+            <div className="my-auto py-4 landscape-sm:py-1 flex items-center justify-center">
+              <div className="w-full max-w-md landscape-sm:max-w-none rounded-md bg-black/35 border border-[#C99A4E]/45 p-3.5 md:p-4 landscape-sm:p-2.5 text-[13px] md:text-[14px] landscape-sm:text-[11.5px] text-[#F2E6DE] font-medium leading-relaxed landscape-sm:leading-snug">
+                {selectedMode.description}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => handleLaunch(selectedMode)}
-              className="w-full py-2.5 rounded bg-gradient-to-b from-[#EAB731] to-[#B87D16] text-[#1A1106] border border-[#FFE899] font-black text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] md:min-h-[54px] landscape-sm:min-h-[40px] py-2.5 landscape-sm:py-1.5 rounded-md bg-gradient-to-b from-[#EAB731] to-[#B87D16] active:scale-[0.99] text-[#1A1106] border-2 border-[#FFE899] font-black text-[15px] md:text-[17px] landscape-sm:text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer shadow-[0_6px_20px_rgba(234,183,49,0.4)]"
             >
-              <Play className="w-4 h-4 fill-current" />
+              <Play className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-4 landscape-sm:h-4 fill-current" />
               {selectedMode.id === 'online_pvp' ? 'PVPロビーへ' : '対戦開始'}
             </button>
           </div>

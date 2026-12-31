@@ -71,7 +71,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#07060F]">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#07060F]">
       {/* Deep Cosmic Vortex Gradient Backdrop */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -179,9 +179,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       </div>
 
       {/* Centered Luminous 4-Point Star Core */}
-      <div className="pointer-events-none absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+      <div className="pointer-events-none absolute left-1/2 top-[48%] landscape-sm:top-[44%] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
         <div
-          className="anim-star-pulse w-[180px] h-[180px] sm:w-[230px] sm:h-[230px] flex items-center justify-center"
+          className="anim-star-pulse w-[180px] h-[180px] sm:w-[230px] sm:h-[230px] landscape-sm:w-[156px] landscape-sm:h-[156px] flex items-center justify-center"
           aria-hidden="true"
         >
           <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -207,7 +207,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
         className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 opacity-90"
         aria-hidden="true"
       >
-        <svg viewBox="0 0 180 170" className="w-[140px] h-[132px] sm:w-[172px] sm:h-[162px]">
+        <svg viewBox="0 0 180 170" className="w-[140px] h-[132px] sm:w-[172px] sm:h-[162px] landscape-sm:w-[116px] landscape-sm:h-[110px]">
           {/* Outer glowing rim */}
           <path
             d="M42 170 L54 114 C57 100 72 92 90 92 C108 92 123 100 126 114 L138 170 Z"
@@ -251,20 +251,20 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       <button
         type="button"
         onClick={handleCycleTip}
-        className="absolute right-6 sm:right-12 top-1/2 -translate-y-1/2 z-10 text-right max-w-[260px] sm:max-w-[360px] cursor-pointer group"
+        className="absolute right-[max(1.25rem,env(safe-area-inset-right))] sm:right-[max(3rem,env(safe-area-inset-right))] landscape-sm:right-[max(1.5rem,env(safe-area-inset-right))] top-1/2 landscape-sm:top-[42%] -translate-y-1/2 z-10 text-right max-w-[260px] sm:max-w-[360px] landscape-sm:max-w-[250px] cursor-pointer group"
         title="タップで別のヒントを表示"
       >
-        <div className="font-num font-black tracking-[0.1em] text-[18px] sm:text-[22px] text-[#D4A657] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+        <div className="font-num font-black tracking-[0.1em] text-[18px] sm:text-[22px] landscape-sm:text-[16px] text-[#D4A657] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
           TIPS
         </div>
-        <p className="mt-1.5 text-[13px] sm:text-[15px] font-medium leading-relaxed text-[#F2ECE0]/92 group-hover:text-white transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+        <p className="mt-1.5 landscape-sm:mt-1 text-[13px] sm:text-[15px] landscape-sm:text-[12px] font-medium leading-relaxed landscape-sm:leading-snug text-[#F2ECE0]/92 group-hover:text-white transition-colors drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
           {LOADING_TIPS[tipIndex]}
         </p>
       </button>
 
       {/* ===== Bottom-Right NOW LOADING... + Segmented Amber Progress Bar ===== */}
-      <div className="pointer-events-none absolute right-6 sm:right-10 bottom-6 sm:bottom-8 z-10 flex flex-col items-end gap-1.5">
-        <div className="font-num font-bold tracking-[0.14em] text-[13px] sm:text-[15px] text-[#D4A657] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+      <div className="pointer-events-none absolute right-[max(1.25rem,env(safe-area-inset-right))] sm:right-[max(2.5rem,env(safe-area-inset-right))] landscape-sm:right-[max(1.5rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:bottom-[max(2rem,env(safe-area-inset-bottom))] landscape-sm:bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end gap-1.5 landscape-sm:gap-1">
+        <div className="font-num font-bold tracking-[0.14em] text-[13px] sm:text-[15px] landscape-sm:text-[12px] text-[#D4A657] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
           NOW LOADING...
         </div>
         <div

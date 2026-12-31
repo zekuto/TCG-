@@ -170,14 +170,14 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
   ];
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0E0B09] text-[#F5EAD2] select-none">
-      {/* ===== Desktop 16:9 Console Stage (matches DeckEditorScreen exact layout) ===== */}
-      <div className="hidden md:flex w-full h-full items-center justify-center">
+    <div className="relative w-full h-dvh overflow-hidden bg-[#0E0B09] text-[#F5EAD2] select-none">
+      {/* ===== Desktop 16:9 Console Stage (>= 1024px) ===== */}
+      <div className="hidden lg:flex w-full h-full items-center justify-center">
         <div
           className="relative overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.95)]"
           style={{
-            width: 'min(100vw, 177.78vh)',
-            height: 'min(100vh, 56.25vw)',
+            width: 'min(100vw, 177.78dvh)',
+            height: 'min(100dvh, 56.25vw)',
             containerType: 'inline-size',
             background:
               'radial-gradient(ellipse at 50% 48%, #211C18 0%, #14110E 55%, #090706 100%)',
@@ -685,37 +685,37 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
         </div>
       </div>
 
-      {/* ===== Mobile Stacked Layout (< 768px) ===== */}
-      <div className="md:hidden h-screen w-screen flex flex-col bg-[#14110E] text-[#F5EAD2]">
-        <header className="px-3 py-2.5 bg-[#1D1510] border-b border-[#8A6741] flex items-center justify-between gap-2 shrink-0">
+      {/* ===== Mobile & Portrait Tablet Stacked Layout (< 1024px) ===== */}
+      <div className="lg:hidden h-dvh w-full flex flex-col bg-[#14110E] text-[#F5EAD2]">
+        <header className="pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.35rem,env(safe-area-inset-top))] pb-2.5 landscape-sm:pb-1.5 bg-[#1D1510] border-b border-[#8A6741] flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
               onUiClick?.();
               onBack();
             }}
-            className="px-2.5 py-1.5 rounded-[2px] border border-[#9B754B] bg-[#120D09] text-[12px] font-black inline-flex items-center gap-1"
+            className="min-h-[42px] landscape-sm:min-h-[34px] px-3 rounded-[3px] border border-[#9B754B] bg-[#120D09] text-[12px] font-black inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4 landscape-sm:w-3.5 landscape-sm:h-3.5" />
             戻る
           </button>
           <div className="text-center min-w-0">
-            <div className="text-[10px] font-bold text-[#C8B084]">{mode.name}</div>
-            <div className="text-[13px] font-black text-[#FFE8A6] truncate">
+            <div className="text-[10px] md:text-[11px] landscape-sm:text-[9.5px] font-bold text-[#C8B084] leading-tight">{mode.name}</div>
+            <div className="text-[14px] md:text-[16px] landscape-sm:text-[13px] font-black text-[#FFE8A6] truncate leading-tight">
               出撃 {deployedChars.length}/{MAX_DEPLOYED_COUNT}人
             </div>
           </div>
           <button
             type="button"
             onClick={onOpenDeckEditor}
-            className="px-2.5 py-1.5 rounded-[2px] border border-[#8A6741] bg-[#2D2015] text-[11px] font-black"
+            className="min-h-[42px] landscape-sm:min-h-[34px] px-3.5 rounded-[3px] border border-[#8A6741] bg-[#2D2015] text-[12px] font-black cursor-pointer shrink-0"
           >
             編集
           </button>
         </header>
 
         {/* Formation preset selector strip */}
-        <div className="px-3 py-2 border-b border-[#5A422B]/60 flex items-center gap-1.5 overflow-x-auto shrink-0 bg-[#18110C]">
+        <div className="pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] py-2 landscape-sm:py-1 border-b border-[#5A422B]/60 flex items-center gap-2 overflow-x-auto touch-scroll-x shrink-0 bg-[#18110C]">
           {formations.slice(0, 8).map((form) => {
             const active = form.id === activeFormation?.id;
             return (
@@ -727,7 +727,7 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
                   onSelectFormation(form.id);
                 }}
                 className={[
-                  'px-2.5 py-1 rounded-[2px] border text-[11px] font-black shrink-0',
+                  'min-h-[38px] landscape-sm:min-h-[30px] px-3 landscape-sm:px-2.5 rounded-[3px] border text-[11px] md:text-[12px] landscape-sm:text-[10.5px] font-black shrink-0 cursor-pointer',
                   active
                     ? 'border-[#FFE074] bg-[#3B2814] text-[#FFF1CC]'
                     : 'border-[#6E5436] bg-[#1F1711] text-[#D8C5A2]',
@@ -740,8 +740,8 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
         </div>
 
         {/* Character grid */}
-        <main className="flex-1 min-h-0 overflow-y-auto p-3">
-          <div className="grid grid-cols-3 gap-2">
+        <main className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3 md:p-6 landscape-sm:p-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))]">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 landscape-sm:grid-cols-6 gap-2.5 md:gap-4 landscape-sm:gap-2 max-w-4xl landscape-sm:max-w-none mx-auto">
             {characters.map((char) => {
               const col = CHARACTER_COLOR_MAP[char.color];
               const deployIndex = deployedIds.indexOf(char.id);
@@ -752,26 +752,26 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
                   type="button"
                   onClick={() => handleToggleDeploy(char.id)}
                   className={[
-                    'relative rounded-[4px] border-2 p-2 flex flex-col items-center gap-1 text-center',
+                    'relative rounded-[6px] border-2 p-2.5 md:p-3.5 landscape-sm:p-1.5 flex flex-col items-center gap-1.5 landscape-sm:gap-0.5 text-center cursor-pointer transition-colors',
                     isDeployed
                       ? 'border-[#FFE074] bg-[#2B1F13]'
-                      : 'border-[#5D4933] bg-[#18120E] opacity-70',
+                      : 'border-[#5D4933] bg-[#18120E] opacity-75',
                   ].join(' ')}
                 >
                   <div
-                    className="w-10 h-10 rounded-full border flex items-center justify-center"
+                    className="w-11 h-11 md:w-14 md:h-14 landscape-sm:w-9 landscape-sm:h-9 rounded-full border flex items-center justify-center"
                     style={{ borderColor: col.borderHex, backgroundColor: col.softHex }}
                   >
-                    <CardPictogram id={char.icon} color={col.borderHex} accent="#18120E" className="w-7 h-7" />
+                    <CardPictogram id={char.icon} color={col.borderHex} accent="#18120E" className="w-7 h-7 md:w-9 md:h-9 landscape-sm:w-6 landscape-sm:h-6" />
                   </div>
-                  <div className="text-[11px] font-black text-[#FFF2CE] truncate w-full">
+                  <div className="text-[11px] md:text-[13px] landscape-sm:text-[10.5px] font-black text-[#FFF2CE] truncate w-full">
                     {char.name}
                   </div>
-                  <div className="font-num text-[9px] text-[#C8B28E]">
+                  <div className="font-num text-[9.5px] md:text-[11px] landscape-sm:text-[8.5px] text-[#C8B28E] tabular-nums leading-none">
                     HP{char.stats.hp * 2} · ATK{char.stats.atk}
                   </div>
                   {isDeployed && (
-                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#FFE074] border border-[#1E140B] font-num text-[10px] font-black text-[#1A1006] flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-1.5 w-6 h-6 landscape-sm:w-5 landscape-sm:h-5 rounded-full bg-[#FFE074] border border-[#1E140B] font-num text-[11px] landscape-sm:text-[10px] font-black text-[#1A1006] flex items-center justify-center shadow">
                       {deployIndex + 1}
                     </span>
                   )}
@@ -781,9 +781,9 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
           </div>
         </main>
 
-        <footer className="px-3 py-2.5 bg-[#1D1510] border-t border-[#8A6741] flex items-center justify-between gap-2 shrink-0">
-          <div className="text-[11px] font-bold text-[#DCD0BC]">
-            総HP <span className="font-num font-black text-[#FFE8A6]">{totalBattleHp}</span>
+        <footer className="pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-2.5 landscape-sm:pt-1.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] landscape-sm:pb-[max(0.35rem,env(safe-area-inset-bottom))] bg-[#1D1510] border-t border-[#8A6741] flex items-center justify-between gap-3 shrink-0">
+          <div className="text-[12px] md:text-[14px] landscape-sm:text-[12px] font-bold text-[#DCD0BC]">
+            総HP <span className="font-num font-black text-[#FFE8A6] tabular-nums">{totalBattleHp}</span>
           </div>
           <button
             type="button"
@@ -792,7 +792,7 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
               onUiClick?.();
               onConfirmStart();
             }}
-            className="px-6 py-2 rounded-[3px] border-2 border-[#FFE894] bg-gradient-to-b from-[#E8BA4E] to-[#946016] disabled:opacity-40 text-[#1A1006] text-[13px] font-black"
+            className="min-h-[46px] landscape-sm:min-h-[38px] px-7 md:px-10 landscape-sm:px-6 py-2 landscape-sm:py-1 rounded-[4px] border-2 border-[#FFE894] bg-gradient-to-b from-[#E8BA4E] to-[#946016] disabled:opacity-40 text-[#1A1006] text-[14px] landscape-sm:text-[13px] font-black cursor-pointer"
           >
             {isPvp ? 'PVPロビーへ' : '出撃開始'}
           </button>

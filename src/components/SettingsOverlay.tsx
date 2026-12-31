@@ -801,7 +801,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
             ============================================================ */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="hidden md:block absolute inset-0 pointer-events-none cursor-default"
+          className="hidden lg:block absolute inset-0 pointer-events-none cursor-default"
         >
           {/* === 3 Vertical Hanging Brass Chains & Circular Pulleys (full settings only) === */}
           {!isBattle && (
@@ -1198,11 +1198,11 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
         </div>
 
         {/* ============================================================
-            MOBILE FALLBACK (<768px)
+            MOBILE & PORTRAIT TABLET FALLBACK (<1024px)
             ============================================================ */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="md:hidden pointer-events-auto w-[92vw] max-h-[86vh] flex flex-col cursor-default"
+          className="lg:hidden pointer-events-auto w-[94vw] max-w-[540px] max-h-[88dvh] flex flex-col cursor-default p-safe"
         >
           {/* Title plaque (full settings only) */}
           {!isBattle && (

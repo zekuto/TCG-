@@ -15,6 +15,9 @@ import {
   SANCTUARY_TEAM_RATIO,
   SHIELD_DEF_RATIO,
   SHIELD_POWER_MULT,
+  getCardActualRange,
+  type CardActorStats,
+  type CardTargetStats,
   type SkillCardDef,
 } from '../game/skillCards';
 import { ROLE_META, type CharacterRole } from '../game/characters';
@@ -25,6 +28,8 @@ export interface CardDetailPreviewState {
   rect: DOMRect;
   mode: 'hover' | 'pinned';
   sourceKey?: string;
+  actorStats?: CardActorStats;
+  targetStats?: CardTargetStats;
 }
 
 const ROLE_COLORS: Record<
@@ -45,10 +50,20 @@ const RARITY_COLOR: Record<SkillCardDef['rarity'], string> = {
 
 const HOVER_DELAY_MS = 500;
 
-export function getCardNumericSummary(card: SkillCardDef): {
+export function getCardNumericSummary(
+  card: SkillCardDef,
+  actorStats?: CardActorStats,
+  targetStats?: CardTargetStats,
+): {
   label: string;
   range: string;
+  actualRange: string | null;
+  actualNote: string | null;
 } {
+  const actual = actorStats ? getCardActualRange(card, actorStats, targetStats) : null;
+  const actualRange = actual && actual.hasScaling ? actual.actualLabel : null;
+  const actualNote = actual?.hasSightShiftBonus ? '35%で+6' : null;
+
   if (card.role === 'defender') {
     const minVal = Math.round(card.powerMin * SHIELD_POWER_MULT);
     const maxVal = Math.round(card.powerMax * SHIELD_POWER_MULT);
@@ -58,16 +73,25 @@ export function getCardNumericSummary(card: SkillCardDef): {
       return {
         label: '全体盾(基礎)',
         range: `(${minVal}〜${maxVal} + DEF×${defPct}%)×${teamPct}%（最低${MIN_AEGIS_SHIELD}）`,
+        actualRange,
+        actualNote,
       };
     }
     return {
       label: '自身盾(基礎)',
       range: `${minVal}〜${maxVal} + DEF×${defPct}%（最低${MIN_SHIELD_GAIN}）`,
+      actualRange,
+      actualNote,
     };
   }
   if (card.role === 'supporter') {
     if (card.id === 'sc_cheer') {
-      return { label: '全体強化', range: `ATK +${CHEER_ATK_BUFF}（上限 +${MAX_ATK_BUFF}）` };
+      return {
+        label: '全体強化',
+        range: `ATK +${CHEER_ATK_BUFF}（上限 +${MAX_ATK_BUFF}）`,
+        actualRange: null,
+        actualNote: null,
+      };
     }
     const minVal = Math.round(card.powerMin * HEAL_POWER_MULT);
     const maxVal = Math.round(card.powerMax * HEAL_POWER_MULT);
@@ -76,12 +100,16 @@ export function getCardNumericSummary(card: SkillCardDef): {
       const teamPct = Math.round(SANCTUARY_TEAM_RATIO * 100);
       return {
         label: '全体回復/盾',
-        range: `(${minVal}〜${maxVal} + SPD×${spdPct}%)×${teamPct}%・盾+${SANCTUARY_FLAT_SHIELD}`,
+        range: `(${minVal}〜${maxVal} + SPD×${spdPct}%)×${teamPct}%・盾${SANCTUARY_FLAT_SHIELD}`,
+        actualRange: actualRange ? `${actualRange}・盾${SANCTUARY_FLAT_SHIELD}` : null,
+        actualNote,
       };
     }
     return {
       label: '最低HP回復',
       range: `${minVal}〜${maxVal} + SPD×${spdPct}%（最低${MIN_HEAL_GAIN}）`,
+      actualRange,
+      actualNote,
     };
   }
   const hitSuffix =
@@ -90,11 +118,15 @@ export function getCardNumericSummary(card: SkillCardDef): {
     return {
       label: '威力/全体強化',
       range: `${card.powerMin}〜${card.powerMax}（最低${MIN_ATTACK_DAMAGE}）/ ATK+${COMMAND_ATK_BUFF}`,
+      actualRange: actualRange ? `${actualRange} / ATK+${COMMAND_ATK_BUFF}` : null,
+      actualNote,
     };
   }
   return {
     label: '威力',
     range: `${card.powerMin}〜${card.powerMax}${hitSuffix}（最低${MIN_ATTACK_DAMAGE}）`,
+    actualRange,
+    actualNote,
   };
 }
 
@@ -102,6 +134,8 @@ export interface BindCardDetailOptions {
   sourceKey?: string;
   disableClick?: boolean;
   stopPropagation?: boolean;
+  actorStats?: CardActorStats;
+  targetStats?: CardTargetStats;
 }
 
 export function useCardDetailPreview() {
@@ -127,7 +161,13 @@ export function useCardDetailPreview() {
   }, [cancelTimer]);
 
   const showPinned = useCallback(
-    (card: SkillCardDef, el: HTMLElement | null, sourceKey?: string) => {
+    (
+      card: SkillCardDef,
+      el: HTMLElement | null,
+      sourceKey?: string,
+      actorStats?: CardActorStats,
+      targetStats?: CardTargetStats,
+    ) => {
       if (!el) return;
       cancelTimer();
       const rect = el.getBoundingClientRect();
@@ -144,14 +184,20 @@ export function useCardDetailPreview() {
         ) {
           return null;
         }
-        return { card, rect, mode: 'pinned', sourceKey };
+        return { card, rect, mode: 'pinned', sourceKey, actorStats, targetStats };
       });
     },
     [cancelTimer],
   );
 
   const startHoverTimer = useCallback(
-    (card: SkillCardDef, el: HTMLElement | null, sourceKey?: string) => {
+    (
+      card: SkillCardDef,
+      el: HTMLElement | null,
+      sourceKey?: string,
+      actorStats?: CardActorStats,
+      targetStats?: CardTargetStats,
+    ) => {
       if (!el) return;
       cancelTimer();
       // Do not replace an already pinned card detail on hover
@@ -165,6 +211,8 @@ export function useCardDetailPreview() {
           rect: el.getBoundingClientRect(),
           mode: 'hover',
           sourceKey,
+          actorStats,
+          targetStats,
         });
       }, HOVER_DELAY_MS);
     },
@@ -175,7 +223,13 @@ export function useCardDetailPreview() {
     (card: SkillCardDef, options?: BindCardDetailOptions) => ({
       'data-card-detail-trigger': 'true',
       onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
-        startHoverTimer(card, e.currentTarget, options?.sourceKey);
+        startHoverTimer(
+          card,
+          e.currentTarget,
+          options?.sourceKey,
+          options?.actorStats,
+          options?.targetStats,
+        );
       },
       onMouseLeave: () => {
         cancelTimer();
@@ -189,7 +243,13 @@ export function useCardDetailPreview() {
               suppressNextClickRef.current = false;
               return;
             }
-            showPinned(card, e.currentTarget, options?.sourceKey);
+            showPinned(
+              card,
+              e.currentTarget,
+              options?.sourceKey,
+              options?.actorStats,
+              options?.targetStats,
+            );
           },
     }),
     [cancelTimer, showPinned, startHoverTimer],
@@ -238,22 +298,25 @@ export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({
   onClose,
 }) => {
   if (!preview) return null;
-  const { card, rect, mode } = preview;
+  const { card, rect, mode, actorStats, targetStats } = preview;
   const roleMeta = ROLE_META[card.role];
   const theme = ROLE_COLORS[card.role];
-  const numeric = getCardNumericSummary(card);
+  const numeric = getCardNumericSummary(card, actorStats, targetStats);
   const isPinned = mode === 'pinned';
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-  const popoverWidth = Math.min(276, vw - 24);
-  const estHeight = 204;
+  const vh =
+    typeof window !== 'undefined'
+      ? (window.visualViewport?.height ?? window.innerHeight)
+      : 720;
+  const popoverWidth = Math.min(300, vw - 24);
+  const estHeight = numeric.actualRange ? 236 : 208;
 
   // Position above card by default; fall back below if near top edge
   const spaceAbove = rect.top;
   const showBelow = spaceAbove < estHeight + 16 && vh - rect.bottom > spaceAbove;
   const top = showBelow
-    ? Math.min(vh - estHeight - 12, rect.bottom + 10)
+    ? Math.min(vh - estHeight - 16, rect.bottom + 10)
     : Math.max(12, rect.top - estHeight - 10);
   const idealLeft = rect.left + rect.width / 2 - popoverWidth / 2;
   const left = Math.max(12, Math.min(vw - popoverWidth - 12, idealLeft));
@@ -300,10 +363,10 @@ export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({
                     e.stopPropagation();
                     onClose();
                   }}
-                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/22 text-[#E6DEC8] flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 -mr-1 -my-1 rounded-full bg-white/12 hover:bg-white/24 text-[#E6DEC8] flex items-center justify-center cursor-pointer"
                   aria-label="詳細を閉じる"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -323,22 +386,43 @@ export const SkillCardDetailPopover: React.FC<SkillCardDetailPopoverProps> = ({
       </div>
 
       {/* Concrete Numeric Summary */}
-      <div className="rounded-[4px] border border-white/10 bg-black/45 px-2.5 py-1.5 mb-2 flex items-center justify-between gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1 font-bold text-[#CFC6B6] shrink-0">
-          {card.role === 'defender' ? (
-            <Shield className="w-3.5 h-3.5 text-[#7ACBF0]" />
-          ) : card.role === 'supporter' ? (
-            <Heart className="w-3.5 h-3.5 text-[#7CE0A0]" />
-          ) : card.role === 'tactician' ? (
-            <Zap className="w-3.5 h-3.5 text-[#FFE08A]" />
-          ) : (
-            <Swords className="w-3.5 h-3.5 text-[#FF9B85]" />
-          )}
-          {numeric.label}
-        </span>
-        <span className="font-num font-black text-[#FFE6A3] text-right tabular-nums">
-          {numeric.range}
-        </span>
+      <div className="rounded-[4px] border border-white/10 bg-black/45 px-2.5 py-1.5 mb-2 space-y-1 text-[11px]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 font-bold text-[#CFC6B6] shrink-0">
+            {card.role === 'defender' ? (
+              <Shield className="w-3.5 h-3.5 text-[#7ACBF0]" />
+            ) : card.role === 'supporter' ? (
+              <Heart className="w-3.5 h-3.5 text-[#7CE0A0]" />
+            ) : card.role === 'tactician' ? (
+              <Zap className="w-3.5 h-3.5 text-[#FFE08A]" />
+            ) : (
+              <Swords className="w-3.5 h-3.5 text-[#FF9B85]" />
+            )}
+            {numeric.label}
+          </span>
+          <span className="font-num font-black text-[#FFE6A3] text-right tabular-nums">
+            {numeric.range}
+          </span>
+        </div>
+        {numeric.actualRange && (
+          <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-1">
+            <span className="text-[10.5px] font-bold text-[#89C8C3] shrink-0">
+              {targetStats
+                ? '対対象の予測'
+                : card.role === 'attacker' || card.role === 'tactician'
+                ? '実効値（敵DEF前）'
+                : '実効値'}
+            </span>
+            <span className="font-num font-black text-[#7CF0E6] text-right tabular-nums">
+              {numeric.actualRange}
+              {numeric.actualNote ? (
+                <span className="ml-1 text-[9.5px] font-bold text-[#FFE08A]">
+                  （{numeric.actualNote}）
+                </span>
+              ) : null}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Effect Detail (no flavor text) */}

@@ -797,28 +797,50 @@ function handlePlayCard(
     soundHint = 'shield';
     if (card.id === 'sc_aegis') {
       const teamShield = Math.max(MIN_AEGIS_SHIELD, Math.round(shieldGain * AEGIS_TEAM_RATIO));
-      let count = 0;
+      let totalS = 0;
+      let updatedCount = 0;
       for (const u of ownTeam) {
         if (u.hp > 0) {
-          u.shield += teamShield;
-          count += 1;
-          pushFloat(u.uid, `盾+${teamShield}`, 'shield');
+          const prevShield = u.shield;
+          const nextShield = Math.max(prevShield, teamShield);
+          const deltaShield = nextShield - prevShield;
+          u.shield = nextShield;
+          totalS += deltaShield;
+          if (deltaShield > 0) {
+            updatedCount += 1;
+            pushFloat(u.uid, `盾${nextShield}`, 'shield');
+          } else {
+            pushFloat(u.uid, `盾維持(${prevShield})`, 'shield');
+          }
         }
       }
-      if (myStats) myStats.totalShieldGranted += teamShield * count;
-      if (actorStat) actorStat.shieldGranted += teamShield * count;
-      const suffix = `→ 全体に盾+${teamShield}`;
+      if (myStats) myStats.totalShieldGranted += totalS;
+      if (actorStat) actorStat.shieldGranted += totalS;
+      const suffix =
+        updatedCount > 0
+          ? `→ 全体に盾${teamShield}（${updatedCount}人更新）`
+          : `→ 全体に盾${teamShield}（既存盾維持）`;
       pushLog(room, seat, `${actor.config.name}「${card.name}」${suffix}`, {
         cardId: card.id,
         textBefore: actor.config.name,
         textAfter: suffix,
       });
     } else {
-      actor.shield += shieldGain;
-      if (myStats) myStats.totalShieldGranted += shieldGain;
-      if (actorStat) actorStat.shieldGranted += shieldGain;
-      pushFloat(actor.uid, `盾+${shieldGain}`, 'shield');
-      const suffix = `→ 自身に盾+${shieldGain}`;
+      const prevShield = actor.shield;
+      const nextShield = Math.max(prevShield, shieldGain);
+      const deltaShield = nextShield - prevShield;
+      actor.shield = nextShield;
+      if (myStats) myStats.totalShieldGranted += deltaShield;
+      if (actorStat) actorStat.shieldGranted += deltaShield;
+      if (deltaShield > 0) {
+        pushFloat(actor.uid, `盾${nextShield}`, 'shield');
+      } else {
+        pushFloat(actor.uid, `盾維持(${prevShield})`, 'shield');
+      }
+      const suffix =
+        deltaShield > 0
+          ? `→ 自身の盾を${nextShield}に更新`
+          : `→ 盾維持（現在${prevShield}≧${shieldGain}）`;
       pushLog(room, seat, `${actor.config.name}「${card.name}」${suffix}`, {
         cardId: card.id,
         textBefore: actor.config.name,
@@ -839,10 +861,17 @@ function handlePlayCard(
         if (u.hp > 0) {
           const actualH = Math.min(u.maxHp - u.hp, h);
           u.hp += actualH;
-          u.shield += SANCTUARY_FLAT_SHIELD;
+          const prevShield = u.shield;
+          const nextShield = Math.max(prevShield, SANCTUARY_FLAT_SHIELD);
+          const deltaShield = nextShield - prevShield;
+          u.shield = nextShield;
           totalH += actualH;
-          totalS += SANCTUARY_FLAT_SHIELD;
-          pushFloat(u.uid, `+${h} 盾+${SANCTUARY_FLAT_SHIELD}`, 'heal');
+          totalS += deltaShield;
+          pushFloat(
+            u.uid,
+            deltaShield > 0 ? `+${h} 盾${nextShield}` : `+${h}`,
+            'heal',
+          );
         }
       }
       if (myStats) {
@@ -853,7 +882,7 @@ function handlePlayCard(
         actorStat.healingDone += totalH;
         actorStat.shieldGranted += totalS;
       }
-      const suffix = `→ 全体を+${h}回復＆盾+${SANCTUARY_FLAT_SHIELD}`;
+      const suffix = `→ 全体を+${h}回復＆盾${SANCTUARY_FLAT_SHIELD}（上位上書き）`;
       pushLog(room, seat, `${actor.config.name}「${card.name}」${suffix}`, {
         cardId: card.id,
         textBefore: actor.config.name,

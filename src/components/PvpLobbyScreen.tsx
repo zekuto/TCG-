@@ -359,7 +359,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#0D0A09] text-[#F2E9CE] flex flex-col">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#0D0A09] text-[#F2E9CE] flex flex-col">
       {/* Atmospheric console background */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -370,7 +370,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
       />
 
       {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-7 py-3 border-b border-[#8C6A3E]/65 bg-gradient-to-b from-[#231912] to-[#130E0A] shrink-0">
+      <header className="relative z-10 flex items-center justify-between gap-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.75rem,env(safe-area-inset-left))] sm:pr-[max(1.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.4rem,env(safe-area-inset-top))] pb-3 landscape-sm:pb-2 border-b border-[#8C6A3E]/65 bg-gradient-to-b from-[#231912] to-[#130E0A] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -378,16 +378,16 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
               sound.select();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-[3px] border border-[#9E784B] bg-[#261B13] hover:bg-[#36261B] text-[12px] font-black text-[#F2E9CE] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="min-h-[42px] landscape-sm:min-h-[34px] px-3.5 py-2 landscape-sm:py-1 rounded-[3px] border border-[#9E784B] bg-[#261B13] hover:bg-[#36261B] text-[12.5px] font-black text-[#F2E9CE] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             戻る
           </button>
           <div className="min-w-0">
-            <div className="font-num text-[10px] font-bold tracking-[0.2em] text-[#7BD4FF]">
+            <div className="font-num text-[10px] landscape-sm:text-[9px] font-bold tracking-[0.2em] text-[#7BD4FF]">
               SECTOR 05 · ONLINE PVP
             </div>
-            <h1 className="text-[18px] sm:text-[21px] font-black tracking-wide text-[#FAF0D6] leading-tight truncate">
+            <h1 className="text-[18px] sm:text-[21px] landscape-sm:text-[15px] font-black tracking-wide text-[#FAF0D6] leading-tight truncate">
               オンライン対戦ロビー
             </h1>
           </div>
@@ -428,10 +428,10 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-7 py-5">
-        <div className="max-w-[1040px] mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-4">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto thin-scroll pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.75rem,env(safe-area-inset-left))] sm:pr-[max(1.75rem,env(safe-area-inset-right))] pt-5 landscape-sm:pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] landscape-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-[1040px] mx-auto grid grid-cols-1 landscape-sm:grid-cols-[1.05fr_0.95fr] lg:grid-cols-[1.05fr_0.95fr] gap-4 landscape-sm:gap-3">
           {/* LEFT COLUMN: Profile, Squad, Quick Match & Room Creation */}
-          <div className="space-y-4">
+          <div className="space-y-4 landscape-sm:space-y-3">
             {errorMsg && (
               <div
                 role="alert"
@@ -441,7 +441,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setErrorMsg(null)}
-                  className="text-[#FF9E92] hover:text-white cursor-pointer"
+                  className="w-8 h-8 -m-1 flex items-center justify-center text-[#FF9E92] hover:text-white cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -459,7 +459,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                     onChange={(e) => setDisplayName(e.target.value)}
                     maxLength={20}
                     placeholder="プレイヤー名"
-                    className="w-full px-3 py-1.5 rounded-[3px] border border-[#8C6A3E] bg-[#0F0B08] text-[#FAF0D6] font-num font-bold text-[13px] focus:outline-none focus:border-[#FFE08A]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-[3px] border border-[#8C6A3E] bg-[#0F0B08] text-[#FAF0D6] font-num font-bold text-[14px] focus:outline-none focus:border-[#FFE08A]"
                   />
                 </label>
                 <div className="text-right">
@@ -516,13 +516,13 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                   type="button"
                   onClick={() => setIsPublic((p) => !p)}
                   className={[
-                    'px-2.5 py-1 rounded-[3px] border text-[11px] font-black inline-flex items-center gap-1 cursor-pointer',
+                    'min-h-[38px] px-3 py-1.5 rounded-[3px] border text-[11.5px] font-black inline-flex items-center gap-1.5 cursor-pointer',
                     isPublic
                       ? 'border-[#4AA8D9] bg-[#102636] text-[#8AD8FF]'
                       : 'border-[#8C6A3E] bg-[#211812] text-[#D8C29C]',
                   ].join(' ')}
                 >
-                  {isPublic ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                  {isPublic ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                   {isPublic ? '公開ルーム' : '非公開（コードのみ）'}
                 </button>
               </div>
@@ -531,7 +531,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                 type="button"
                 disabled={connState !== 'open' || Boolean(waiting)}
                 onClick={handleCreateRoom}
-                className="w-full py-2.5 rounded-[4px] border-[2px] border-[#4CA8D9] bg-gradient-to-b from-[#17405A] to-[#0D2536] hover:brightness-115 disabled:opacity-55 text-[#D8F2FF] font-black text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[46px] py-2.5 rounded-[4px] border-[2px] border-[#4CA8D9] bg-gradient-to-b from-[#17405A] to-[#0D2536] hover:brightness-115 disabled:opacity-55 text-[#D8F2FF] font-black text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 ルームを作成する
@@ -604,12 +604,12 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                       onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
                       placeholder="例: AB12CD"
                       maxLength={6}
-                      className="flex-1 px-3 py-2 rounded-[3px] border border-[#8C6A3E] bg-[#0F0B08] text-[#FFE08A] font-num font-black tracking-[0.2em] text-[15px] uppercase focus:outline-none focus:border-[#FFE08A]"
+                      className="flex-1 min-h-[44px] px-3 py-2 rounded-[3px] border border-[#8C6A3E] bg-[#0F0B08] text-[#FFE08A] font-num font-black tracking-[0.2em] text-[15px] uppercase focus:outline-none focus:border-[#FFE08A]"
                     />
                     <button
                       type="submit"
                       disabled={connState !== 'open' || joinCode.trim().length < 4}
-                      className="px-5 py-2 rounded-[3px] border-[2px] border-[#C9A060] bg-gradient-to-b from-[#3A2B1D] to-[#211810] hover:brightness-115 disabled:opacity-50 text-[#FAF0D6] font-black text-[13px] cursor-pointer shrink-0"
+                      className="min-h-[44px] px-5 py-2 rounded-[3px] border-[2px] border-[#C9A060] bg-gradient-to-b from-[#3A2B1D] to-[#211810] hover:brightness-115 disabled:opacity-50 text-[#FAF0D6] font-black text-[13px] cursor-pointer shrink-0"
                     >
                       参加
                     </button>
@@ -669,7 +669,7 @@ export const PvpLobbyScreen: React.FC<PvpLobbyScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => handleJoinRoom(r.code)}
-                            className="px-3.5 py-1.5 rounded-[3px] border border-[#FFE08A] bg-gradient-to-b from-[#C89424] to-[#8C6210] hover:brightness-110 text-[#1A1106] font-black text-[12px] cursor-pointer shrink-0"
+                            className="min-h-[40px] px-4 py-2 rounded-[3px] border border-[#FFE08A] bg-gradient-to-b from-[#C89424] to-[#8C6210] hover:brightness-110 text-[#1A1106] font-black text-[12px] cursor-pointer shrink-0"
                           >
                             参加する
                           </button>

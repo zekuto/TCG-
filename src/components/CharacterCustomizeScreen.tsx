@@ -47,6 +47,7 @@ import {
   SkillCardRarity,
   areSkillCardIdsEqual,
   getAverageSkillCardCost,
+  getBattleStartActorStats,
   getCardDisplayRange,
 } from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
@@ -235,6 +236,8 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
     () => getAverageSkillCardCost(draft.skillCardIds),
     [draft.skillCardIds],
   );
+
+  const draftActorStats = useMemo(() => getBattleStartActorStats(draft), [draft]);
 
   const filteredSkillCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -466,13 +469,13 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
 
   return (
     <div className="fixed inset-0 z-50 bg-[#04060A] flex items-center justify-center select-none overflow-hidden">
-      {/* ===== Desktop Exact 16:9 Stage (1280 x 720 proportion) ===== */}
-      <div className="hidden md:flex relative w-full h-full items-center justify-center bg-[#04060A]">
+      {/* ===== Desktop Exact 16:9 Stage (>= 1024px) ===== */}
+      <div className="hidden lg:flex relative w-full h-full items-center justify-center bg-[#04060A]">
         <div
           className="console-stage relative overflow-hidden text-[#F2E9D4]"
           style={{
-            width: 'min(100vw, 177.7778vh)',
-            height: 'min(100vh, 56.25vw)',
+            width: 'min(100vw, 177.7778dvh)',
+            height: 'min(100dvh, 56.25vw)',
             background:
               'radial-gradient(ellipse at 50% 42%, #181E27 0%, #0C1016 58%, #040609 100%)',
           }}
@@ -802,7 +805,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                       e.preventDefault();
                       handleDropOnDeckSlot(index);
                     }}
-                    {...cardDetail.getBindProps(card)}
+                    {...cardDetail.getBindProps(card, { actorStats: draftActorStats })}
                     className={[
                       'group relative rounded-[3px] border-[2px] flex flex-col justify-between p-[0.38cqw] cursor-grab active:cursor-grabbing transition-all overflow-hidden text-left hover:brightness-115',
                       isDraggingSelf ? 'opacity-40 scale-95' : '',
@@ -847,8 +850,20 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                       <div className="text-[0.68cqw] font-black text-[#FFF5DD] truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
                         {card.name}
                       </div>
-                      <div className="font-num text-[0.56cqw] font-bold text-[#D9D0BF] leading-none tabular-nums">
-                        {getCardDisplayRange(card).shortLabel}
+                      <div className="font-num text-[0.56cqw] font-bold text-[#D9D0BF] leading-none tabular-nums truncate">
+                        {(() => {
+                          const disp = getCardDisplayRange(card, draftActorStats);
+                          return (
+                            <>
+                              {disp.baseShort}
+                              {disp.actualShort !== null && (
+                                <span className="text-[#7CF0E6] ml-[0.12cqw]">
+                                  ({disp.actualShort})
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </button>
@@ -1047,7 +1062,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                               setDragState({ source: 'catalog', cardId: card.id });
                             }}
                             onDragEnd={clearDragState}
-                            {...cardDetail.getBindProps(card)}
+                            {...cardDetail.getBindProps(card, { actorStats: draftActorStats })}
                             className={[
                               'group relative rounded-[4px] border-[2px] flex flex-col justify-between p-[0.44cqw] text-left transition-all overflow-hidden aspect-[3/4.05]',
                               atMaxCopies
@@ -1101,8 +1116,32 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                               <div className="text-[0.76cqw] font-black text-[#FAF0D8] leading-tight line-clamp-1">
                                 {card.name}
                               </div>
-                              <div className="font-num text-[0.62cqw] font-black text-[#FFE08A] leading-none tabular-nums">
-                                {getCardDisplayRange(card).compactLabel}
+                              <div className="font-num text-[0.62cqw] font-black text-[#FFE08A] leading-none tabular-nums truncate max-w-full">
+                                {(() => {
+                                  const disp = getCardDisplayRange(card, draftActorStats);
+                                  const label =
+                                    card.role === 'defender'
+                                      ? card.id === 'sc_aegis'
+                                        ? `全体盾 (${disp.baseShort})×78%`
+                                        : `自身盾 ${disp.baseShort}`
+                                      : card.role === 'supporter'
+                                      ? card.id === 'sc_cheer'
+                                        ? disp.compactLabel
+                                        : card.id === 'sc_sanctuary'
+                                        ? `全体回復 (${disp.baseShort})×75%`
+                                        : `回復 ${disp.baseShort}`
+                                      : `威力 ${disp.baseShort}`;
+                                  return (
+                                    <>
+                                      {label}
+                                      {disp.actualShort !== null && (
+                                        <span className="text-[#7CF0E6] ml-[0.18cqw]">
+                                          ({disp.actualShort})
+                                        </span>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                               </div>
                             </div>
 
@@ -1691,21 +1730,21 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
         </div>
       </div>
 
-      {/* ===== Mobile Stacked Layout (< 768px) ===== */}
-      <div className="md:hidden h-screen w-screen flex flex-col bg-[#080B10] text-[#F4F1EA]">
-        <header className="px-3 py-2.5 bg-[#0E131B] border-b border-[#3E789A] flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
+      {/* ===== Mobile & Portrait Tablet Stacked Layout (< 1024px) ===== */}
+      <div className="lg:hidden h-dvh w-full flex flex-col bg-[#080B10] text-[#F4F1EA]">
+        <header className="pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.35rem,env(safe-area-inset-top))] pb-2.5 landscape-sm:pb-1.5 bg-[#0E131B] border-b border-[#3E789A] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 landscape-sm:gap-2 min-w-0">
             <div
-              className="w-9 h-9 rounded-full border flex items-center justify-center shrink-0"
+              className="w-10 h-10 landscape-sm:w-8 landscape-sm:h-8 rounded-full border flex items-center justify-center shrink-0"
               style={{ borderColor: colorMeta.borderHex, backgroundColor: colorMeta.softHex }}
             >
-              <CardPictogram id={draft.icon} color={colorMeta.borderHex} accent="#0E131B" className="w-6 h-6" />
+              <CardPictogram id={draft.icon} color={colorMeta.borderHex} accent="#0E131B" className="w-6 h-6 landscape-sm:w-5 landscape-sm:h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-black text-[#F6EBD2] truncate">
+              <div className="text-[14px] md:text-[16px] landscape-sm:text-[13px] font-black text-[#F6EBD2] truncate leading-tight">
                 NO.{String(draft.slotNumber).padStart(2, '0')} {draft.name}
               </div>
-              <div className="text-[10px] font-bold text-[#8FB5CC] truncate">
+              <div className="text-[10.5px] md:text-[12px] landscape-sm:text-[9.5px] font-bold text-[#8FB5CC] truncate leading-tight">
                 {draft.title} · {roleMeta.label}
               </div>
             </div>
@@ -1716,14 +1755,14 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
               onUiClick?.();
               requestClose();
             }}
-            className="w-8 h-8 rounded-[2px] border border-[#6E3E44] bg-[#2D1418] text-[#F5B0B8] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 md:w-11 md:h-11 landscape-sm:w-8 landscape-sm:h-8 rounded-[3px] border border-[#6E3E44] bg-[#2D1418] text-[#F5B0B8] flex items-center justify-center cursor-pointer shrink-0"
             aria-label="閉じる"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4" />
           </button>
         </header>
 
-        <nav className="flex border-b border-[#2C3E50] bg-[#0B0F16] shrink-0">
+        <nav className="flex border-b border-[#2C3E50] bg-[#0B0F16] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] shrink-0">
           {tabItems.map((tab) => {
             const active = activeTab === tab.key;
             return (
@@ -1732,7 +1771,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
                 className={[
-                  'flex-1 py-2 text-[12px] font-black border-b-2 cursor-pointer',
+                  'flex-1 min-h-[44px] landscape-sm:min-h-[34px] py-2 landscape-sm:py-1 text-[12px] md:text-[13px] landscape-sm:text-[11px] font-black border-b-2 cursor-pointer whitespace-nowrap',
                   active
                     ? 'border-[#6CE0D4] text-[#7CF0E6]'
                     : 'border-transparent text-[#9BA8B5]',
@@ -1744,7 +1783,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
           })}
         </nav>
 
-        <main className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+        <main className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3 md:p-5 landscape-sm:p-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.25rem,env(safe-area-inset-left))] md:pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 landscape-sm:space-y-2">
           {activeTab === 'cards' && (
             <div className="space-y-3">
               {/* Equipped 3x3 Skill Card Deck */}
@@ -1817,7 +1856,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                           e.preventDefault();
                           handleDropOnDeckSlot(index);
                         }}
-                        {...cardDetail.getBindProps(card)}
+                        {...cardDetail.getBindProps(card, { actorStats: draftActorStats })}
                         className="h-14 rounded-[2px] border px-1.5 py-1 flex flex-col justify-between text-left cursor-grab active:cursor-grabbing"
                         style={{ borderColor: isSlotHovered ? '#7CF0E6' : meta.border, background: meta.bg }}
                       >
@@ -1825,8 +1864,23 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                           <span className="text-[#FFE8A6]">{card.cost}</span>
                           <span style={{ color: RARITY_COLOR[card.rarity] }}>{card.rarity}</span>
                         </div>
-                        <div className="text-[11px] font-black text-white truncate">
+                        <div className="text-[10.5px] font-black text-white truncate leading-tight">
                           {card.name}
+                        </div>
+                        <div className="font-num text-[8.5px] font-bold text-[#D9D0BF] leading-none tabular-nums truncate">
+                          {(() => {
+                            const disp = getCardDisplayRange(card, draftActorStats);
+                            return (
+                              <>
+                                {disp.baseShort}
+                                {disp.actualShort !== null && (
+                                  <span className="text-[#7CF0E6] ml-[1px]">
+                                    ({disp.actualShort})
+                                  </span>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       </button>
                     );
@@ -1887,7 +1941,7 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                         setDragState({ source: 'catalog', cardId: card.id });
                       }}
                       onDragEnd={clearDragState}
-                      {...cardDetail.getBindProps(card)}
+                      {...cardDetail.getBindProps(card, { actorStats: draftActorStats })}
                       className="rounded-[3px] border p-2 text-left space-y-1 cursor-grab active:cursor-grabbing"
                       style={{
                         borderColor: count > 0 ? '#FFE88A' : meta.border,
@@ -1901,8 +1955,30 @@ export const CharacterCustomizeScreen: React.FC<CharacterCustomizeScreenProps> =
                         </span>
                       </div>
                       <div className="text-[12px] font-black text-white">{card.name}</div>
-                      <div className="font-num text-[10px] font-bold text-[#FFE08A]">
-                        {getCardDisplayRange(card).compactLabel}
+                      <div className="font-num text-[10px] font-bold text-[#FFE08A] tabular-nums truncate">
+                        {(() => {
+                          const disp = getCardDisplayRange(card, draftActorStats);
+                          const label =
+                            card.role === 'defender'
+                              ? card.id === 'sc_aegis'
+                                ? `全体盾 (${disp.baseShort})×78%`
+                                : `自身盾 ${disp.baseShort}`
+                              : card.role === 'supporter'
+                              ? card.id === 'sc_cheer'
+                                ? disp.compactLabel
+                                : card.id === 'sc_sanctuary'
+                                ? `全体回復 (${disp.baseShort})×75%`
+                                : `回復 ${disp.baseShort}`
+                              : `威力 ${disp.baseShort}`;
+                          return (
+                            <>
+                              {label}
+                              {disp.actualShort !== null && (
+                                <span className="text-[#7CF0E6] ml-1">({disp.actualShort})</span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                       <div className="text-[10px] text-[#E0D6C4] line-clamp-2">{card.description}</div>
                     </button>

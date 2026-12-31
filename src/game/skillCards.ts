@@ -108,7 +108,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'N',
     icon: 'mon_turtle',
     tag: '防御',
-    description: '自身に盾5〜10＋DEF×22%付与（最低6）',
+    description: '自身に盾5〜10＋DEF×22%付与（最低6・既存より大きい値のみ上書き）',
   },
   {
     id: 'sc_parry',
@@ -121,7 +121,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'N',
     icon: 'mag_wave',
     tag: '反撃',
-    description: '自身に盾8〜14＋DEF×22%付与（最低6）',
+    description: '自身に盾8〜14＋DEF×22%付与（最低6・既存より大きい値のみ上書き）',
   },
   {
     id: 'sc_iron_wall',
@@ -134,7 +134,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'R',
     icon: 'mon_golem',
     tag: '鉄壁',
-    description: '自身に盾11〜18＋DEF×22%付与（最低6）',
+    description: '自身に盾11〜18＋DEF×22%付与（最低6・既存より大きい値のみ上書き）',
   },
   {
     id: 'sc_aegis',
@@ -147,7 +147,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'SR',
     icon: 'mon_bear',
     tag: '守護',
-    description: '味方全員に盾(14〜22＋DEF×22%)×78%付与（最低5）',
+    description: '味方全員に盾(14〜22＋DEF×22%)×78%付与（最低5・既存より大きい値のみ上書き）',
   },
 
   // Supporter (支援)
@@ -201,7 +201,7 @@ export const SKILL_CARDS: SkillCardDef[] = [
     rarity: 'SR',
     icon: 'mon_deer',
     tag: '全体',
-    description: '味方全員のHPを(12〜20＋SPD×14%)×75%回復（端数四捨五入）＋盾+6',
+    description: '味方全員のHPを(12〜20＋SPD×14%)×75%回復（端数四捨五入）＋盾6（上位上書き）',
   },
 
   // Tactician (戦術)
@@ -293,47 +293,260 @@ export function getAverageSkillCardCost(cardIds: string[]): number {
   return Math.round((total / valid.length) * 10) / 10;
 }
 
-export function getCardDisplayRange(card: SkillCardDef): {
+export interface CardActorStats {
+  atk: number;
+  atkBuff?: number;
+  def: number;
+  spd: number;
+  skillId?: string;
+}
+
+export interface CardTargetStats {
+  def: number;
+  resolveActive?: boolean;
+}
+
+export function getBattleStartActorStats(config: {
+  stats: { atk: number; def: number; spd: number };
+  skillId?: string;
+}): CardActorStats {
+  let { atk, def, spd } = config.stats;
+  switch (config.skillId) {
+    case 'vanguard_strike':
+      atk = Math.round(atk * 1.15);
+      break;
+    case 'swift_fang':
+      spd = Math.round(spd * 1.15);
+      break;
+    case 'iron_bulwark':
+      def = Math.round(def * 1.2);
+      break;
+    case 'balanced_doctrine':
+      atk += 5;
+      def += 5;
+      break;
+    default:
+      break;
+  }
+  return { atk, atkBuff: 0, def, spd, skillId: config.skillId };
+}
+
+export interface CardActualRangeResult {
+  hasScaling: boolean;
+  baseMin: number;
+  baseMax: number;
+  actualMin: number;
+  actualMax: number;
+  baseShort: string;
+  actualShort: string;
+  baseLabel: string;
+  actualLabel: string;
+  hasSightShiftBonus: boolean;
+}
+
+export function getCardActualRange(
+  card: SkillCardDef,
+  actor: CardActorStats,
+  target?: CardTargetStats,
+): CardActualRangeResult {
+  if (card.id === 'sc_cheer') {
+    const label = `ATK+${CHEER_ATK_BUFF}`;
+    return {
+      hasScaling: false,
+      baseMin: CHEER_ATK_BUFF,
+      baseMax: CHEER_ATK_BUFF,
+      actualMin: CHEER_ATK_BUFF,
+      actualMax: CHEER_ATK_BUFF,
+      baseShort: label,
+      actualShort: label,
+      baseLabel: label,
+      actualLabel: label,
+      hasSightShiftBonus: false,
+    };
+  }
+
+  if (card.role === 'defender') {
+    const baseMin = Math.round(card.powerMin * SHIELD_POWER_MULT);
+    const baseMax = Math.round(card.powerMax * SHIELD_POWER_MULT);
+    const defBonus = Math.round(actor.def * SHIELD_DEF_RATIO);
+    const selfMin = Math.max(MIN_SHIELD_GAIN, baseMin + defBonus);
+    const selfMax = Math.max(MIN_SHIELD_GAIN, baseMax + defBonus);
+    if (card.id === 'sc_aegis') {
+      const baseTeamMin = Math.round(baseMin * AEGIS_TEAM_RATIO);
+      const baseTeamMax = Math.round(baseMax * AEGIS_TEAM_RATIO);
+      const actualMin = Math.max(MIN_AEGIS_SHIELD, Math.round(selfMin * AEGIS_TEAM_RATIO));
+      const actualMax = Math.max(MIN_AEGIS_SHIELD, Math.round(selfMax * AEGIS_TEAM_RATIO));
+      return {
+        hasScaling: true,
+        baseMin: baseTeamMin,
+        baseMax: baseTeamMax,
+        actualMin,
+        actualMax,
+        baseShort: `${baseMin}-${baseMax}`,
+        actualShort: `${actualMin}-${actualMax}`,
+        baseLabel: `${baseMin}〜${baseMax}`,
+        actualLabel: `${actualMin}〜${actualMax}`,
+        hasSightShiftBonus: false,
+      };
+    }
+    return {
+      hasScaling: true,
+      baseMin,
+      baseMax,
+      actualMin: selfMin,
+      actualMax: selfMax,
+      baseShort: `${baseMin}-${baseMax}`,
+      actualShort: `${selfMin}-${selfMax}`,
+      baseLabel: `${baseMin}〜${baseMax}`,
+      actualLabel: `${selfMin}〜${selfMax}`,
+      hasSightShiftBonus: false,
+    };
+  }
+
+  if (card.role === 'supporter') {
+    const baseMin = Math.round(card.powerMin * HEAL_POWER_MULT);
+    const baseMax = Math.round(card.powerMax * HEAL_POWER_MULT);
+    const spdBonus = Math.round(actor.spd * HEAL_SPD_RATIO);
+    const rawMin = Math.max(MIN_HEAL_GAIN, baseMin + spdBonus);
+    const rawMax = Math.max(MIN_HEAL_GAIN, baseMax + spdBonus);
+    if (card.id === 'sc_sanctuary') {
+      const actualMin = Math.round(rawMin * SANCTUARY_TEAM_RATIO);
+      const actualMax = Math.round(rawMax * SANCTUARY_TEAM_RATIO);
+      return {
+        hasScaling: true,
+        baseMin,
+        baseMax,
+        actualMin,
+        actualMax,
+        baseShort: `${baseMin}-${baseMax}`,
+        actualShort: `${actualMin}-${actualMax}`,
+        baseLabel: `${baseMin}〜${baseMax}`,
+        actualLabel: `${actualMin}〜${actualMax}`,
+        hasSightShiftBonus: false,
+      };
+    }
+    return {
+      hasScaling: true,
+      baseMin,
+      baseMax,
+      actualMin: rawMin,
+      actualMax: rawMax,
+      baseShort: `${baseMin}-${baseMax}`,
+      actualShort: `${rawMin}-${rawMax}`,
+      baseLabel: `${baseMin}〜${baseMax}`,
+      actualLabel: `${rawMin}〜${rawMax}`,
+      hasSightShiftBonus: false,
+    };
+  }
+
+  // Attack / Tactician
+  const baseMin = card.powerMin * card.hits;
+  const baseMax = card.powerMax * card.hits;
+  const atkBonus = Math.round((actor.atk + (actor.atkBuff ?? 0)) * ATTACK_ATK_RATIO);
+  const crimsonBonus = actor.skillId === 'crimson_surge' && card.role === 'attacker' ? 4 : 0;
+  const defMitigation = target
+    ? Math.round(target.def * (card.id === 'sc_thrust' ? THRUST_DEF_RATIO : ATTACK_DEF_RATIO))
+    : 0;
+  const resolveMult = target?.resolveActive ? 0.78 : 1;
+  const actualMin = Math.max(
+    MIN_ATTACK_DAMAGE,
+    Math.round((baseMin + atkBonus + crimsonBonus - defMitigation) * resolveMult),
+  );
+  const actualMax = Math.max(
+    MIN_ATTACK_DAMAGE,
+    Math.round((baseMax + atkBonus + crimsonBonus - defMitigation) * resolveMult),
+  );
+  const hitSuffix = card.hits > 1 ? `×${card.hits}` : '';
+  return {
+    hasScaling: true,
+    baseMin,
+    baseMax,
+    actualMin,
+    actualMax,
+    baseShort: `${card.powerMin}-${card.powerMax}${hitSuffix}`,
+    actualShort: `${actualMin}-${actualMax}`,
+    baseLabel: `${card.powerMin}〜${card.powerMax}${hitSuffix}`,
+    actualLabel: `${actualMin}〜${actualMax}`,
+    hasSightShiftBonus: actor.skillId === 'sight_shift',
+  };
+}
+
+export function getCardDisplayRange(
+  card: SkillCardDef,
+  actor?: CardActorStats,
+  target?: CardTargetStats,
+): {
   shortLabel: string;
   compactLabel: string;
+  baseShort: string;
+  actualShort: string | null;
 } {
   if (card.id === 'sc_cheer') {
     return {
       shortLabel: `ATK+${CHEER_ATK_BUFF}`,
       compactLabel: `全体ATK+${CHEER_ATK_BUFF}`,
+      baseShort: `ATK+${CHEER_ATK_BUFF}`,
+      actualShort: null,
     };
   }
+  const actual = actor ? getCardActualRange(card, actor, target) : null;
   if (card.role === 'defender') {
     const minVal = Math.round(card.powerMin * SHIELD_POWER_MULT);
     const maxVal = Math.round(card.powerMax * SHIELD_POWER_MULT);
+    const baseShort = `${minVal}-${maxVal}`;
+    const actualShort = actual ? actual.actualShort : null;
     if (card.id === 'sc_aegis') {
       return {
-        shortLabel: `${minVal}-${maxVal}`,
-        compactLabel: `全体盾 (${minVal}-${maxVal})×78%`,
+        shortLabel: actualShort ? `${baseShort}(${actualShort})` : baseShort,
+        compactLabel: actualShort
+          ? `全体盾 (${baseShort})×78% [${actualShort}]`
+          : `全体盾 (${baseShort})×78%`,
+        baseShort,
+        actualShort,
       };
     }
     return {
-      shortLabel: `${minVal}-${maxVal}`,
-      compactLabel: `自身盾 ${minVal}-${maxVal}`,
+      shortLabel: actualShort ? `${baseShort}(${actualShort})` : baseShort,
+      compactLabel: actualShort
+        ? `自身盾 ${baseShort} [${actualShort}]`
+        : `自身盾 ${baseShort}`,
+      baseShort,
+      actualShort,
     };
   }
   if (card.role === 'supporter') {
     const minVal = Math.round(card.powerMin * HEAL_POWER_MULT);
     const maxVal = Math.round(card.powerMax * HEAL_POWER_MULT);
+    const baseShort = `${minVal}-${maxVal}`;
+    const actualShort = actual ? actual.actualShort : null;
     if (card.id === 'sc_sanctuary') {
       return {
-        shortLabel: `${minVal}-${maxVal}`,
-        compactLabel: `全体回復 (${minVal}-${maxVal})×75%+盾${SANCTUARY_FLAT_SHIELD}`,
+        shortLabel: actualShort ? `${baseShort}(${actualShort})` : baseShort,
+        compactLabel: actualShort
+          ? `全体回復 (${baseShort})×75% [${actualShort}]・盾${SANCTUARY_FLAT_SHIELD}`
+          : `全体回復 (${baseShort})×75%・盾${SANCTUARY_FLAT_SHIELD}`,
+        baseShort,
+        actualShort,
       };
     }
     return {
-      shortLabel: `${minVal}-${maxVal}`,
-      compactLabel: `回復 ${minVal}-${maxVal}`,
+      shortLabel: actualShort ? `${baseShort}(${actualShort})` : baseShort,
+      compactLabel: actualShort
+        ? `回復 ${baseShort} [${actualShort}]`
+        : `回復 ${baseShort}`,
+      baseShort,
+      actualShort,
     };
   }
   const hitSuffix = card.hits > 1 ? `×${card.hits}` : '';
+  const baseShort = `${card.powerMin}-${card.powerMax}${hitSuffix}`;
+  const actualShort = actual ? actual.actualShort : null;
   return {
-    shortLabel: `${card.powerMin}-${card.powerMax}${hitSuffix}`,
-    compactLabel: `威力 ${card.powerMin}-${card.powerMax}${hitSuffix}`,
+    shortLabel: actualShort ? `${baseShort}(${actualShort})` : baseShort,
+    compactLabel: actualShort
+      ? `威力 ${baseShort} [${actualShort}]`
+      : `威力 ${baseShort}`,
+    baseShort,
+    actualShort,
   };
 }

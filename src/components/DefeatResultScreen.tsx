@@ -131,7 +131,7 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
   }, [showStatsModal]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#050404] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#050404] text-[#F2E9CE] flex items-center justify-center">
       {/* Pitch-black outer fill transitioning into dark bronze-steel console */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -141,9 +141,9 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
         }}
       />
 
-      <div className="console-stage relative flex flex-col md:block overflow-hidden">
+      <div className="console-stage relative flex flex-col lg:block overflow-hidden">
         {/* Subtle vintage machine control rack details behind right panels */}
-        <div className="hidden md:block pointer-events-none absolute right-0 top-0 bottom-0 w-[52%] opacity-28 overflow-hidden">
+        <div className="hidden lg:block pointer-events-none absolute right-0 top-0 bottom-0 w-[52%] opacity-28 overflow-hidden">
           <div className="absolute left-[4%] right-[3%] top-[1.2%] h-[6.5%] border border-[#6E5132]/65 bg-[#120D09] flex items-center justify-between px-[1.5cqw]">
             <div className="flex items-center gap-[0.6cqw]">
               <div className="w-[1.2cqw] h-[1.2cqw] rounded-[2px] border border-[#9E4538] bg-[#4A1713]" />
@@ -179,9 +179,9 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
         </div>
 
         {/* ===== DESKTOP 16:9 STAGE ===== */}
-        <div className="relative z-10 w-full h-full grid grid-cols-1 md:grid-cols-[49.5%_50.5%] overflow-y-auto md:overflow-hidden">
+        <div className="relative z-10 w-full h-full grid grid-cols-1 landscape-sm:grid-cols-[44%_56%] lg:grid-cols-[49.5%_50.5%] overflow-y-auto landscape-sm:overflow-hidden lg:overflow-hidden">
           {/* ===== LEFT SIDE: Rainy Atmospheric Artwork + Match Stats Button + Faint DEFEAT Watermark ===== */}
-          <section className="relative min-h-[280px] md:min-h-0 h-full overflow-hidden flex flex-col justify-between p-4 md:p-0 bg-[#050609]">
+          <section className="relative min-h-[280px] sm:min-h-[340px] landscape-sm:min-h-0 lg:min-h-0 h-full overflow-hidden flex flex-col justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] landscape-sm:p-3 landscape-sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:p-0 bg-[#050609]">
             <svg
               viewBox="0 0 640 720"
               preserveAspectRatio="xMidYMid slice"
@@ -266,7 +266,7 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div className="relative flex flex-col items-center">
                 <div
-                  className="w-[148px] h-[148px] md:w-[15.5cqw] md:h-[15.5cqw] rounded-full border-[2.5px] flex items-center justify-center shadow-[0_0_48px_rgba(160,200,255,0.22),inset_0_0_28px_rgba(0,0,0,0.88)]"
+                  className="w-[148px] h-[148px] sm:w-[172px] sm:h-[172px] landscape-sm:w-[116px] landscape-sm:h-[116px] lg:w-[15.5cqw] lg:h-[15.5cqw] rounded-full border-[2.5px] flex items-center justify-center shadow-[0_0_48px_rgba(160,200,255,0.22),inset_0_0_28px_rgba(0,0,0,0.88)]"
                   style={{
                     borderColor: 'rgba(218, 224, 236, 0.72)',
                     background: `radial-gradient(circle at 50% 35%, ${col.softHex}55 0%, #141923 68%, #07090E 100%)`,
@@ -279,11 +279,11 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
                     className="w-[68%] h-[68%] drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)]"
                   />
                 </div>
-                <div className="mt-2.5 flex items-center gap-2 px-3 py-0.5 rounded-[2px] border border-white/20 bg-black/55">
-                  <span className="text-[10px] md:text-[0.7cqw] font-bold text-[#C8D4E6]">
+                <div className="mt-2.5 landscape-sm:mt-1.5 flex items-center gap-2 px-3 py-0.5 rounded-[2px] border border-white/20 bg-black/55">
+                  <span className="text-[10px] lg:text-[0.7cqw] font-bold text-[#C8D4E6]">
                     {roleMeta.label}
                   </span>
-                  <span className="text-[12px] md:text-[0.88cqw] font-black text-[#F5F2EA] tracking-wider">
+                  <span className="text-[12px] landscape-sm:text-[11px] lg:text-[0.88cqw] font-black text-[#F5F2EA] tracking-wider">
                     {char.name}
                   </span>
                 </div>
@@ -293,10 +293,10 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
             {/* Subtle overlapping translucent crimson DEFEAT stamp watermark */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-[3%] bottom-[8%] md:bottom-[9%] z-10 opacity-50 rotate-[11deg] select-none"
+              className="pointer-events-none absolute right-[3%] bottom-[8%] landscape-sm:bottom-[4%] lg:bottom-[9%] z-10 opacity-50 rotate-[11deg] select-none"
             >
               <div
-                className="font-num font-black tracking-[0.06em] text-[52px] md:text-[5.2cqw] leading-none"
+                className="font-num font-black tracking-[0.06em] text-[52px] sm:text-[64px] landscape-sm:text-[40px] lg:text-[5.2cqw] leading-none"
                 style={{
                   color: '#A81814',
                   textShadow: '0 0 18px rgba(224, 38, 26, 0.85), 0 2px 6px rgba(0,0,0,0.95)',
@@ -308,7 +308,7 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
             </div>
 
             {/* Top-left Match Statistics Button (replaces audio toggle) */}
-            <div className="relative z-20 md:absolute md:left-[6.2%] md:top-[14.8%]">
+            <div className="relative z-20 lg:absolute lg:left-[6.2%] lg:top-[14.8%]">
               <button
                 type="button"
                 onClick={() => {
@@ -317,7 +317,7 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
                 }}
                 title="マッチ統計を表示"
                 aria-label="マッチ統計を表示"
-                className="group w-[40px] h-[40px] md:w-[3.2cqw] md:h-[3.2cqw] rounded-[4px] border-[1.5px] border-[#B08A55] bg-[#16110D]/92 hover:border-[#FFE08A] hover:bg-[#261C14] flex items-center justify-center shadow-[0_6px_14px_rgba(0,0,0,0.85)] cursor-pointer transition-all"
+                className="group w-[44px] h-[44px] landscape-sm:w-[38px] landscape-sm:h-[38px] lg:w-[3.2cqw] lg:h-[3.2cqw] rounded-[4px] border-[1.5px] border-[#B08A55] bg-[#16110D]/92 hover:border-[#FFE08A] hover:bg-[#261C14] flex items-center justify-center shadow-[0_6px_14px_rgba(0,0,0,0.85)] cursor-pointer transition-all"
               >
                 <MatchStatsBarsIcon />
               </button>
@@ -325,15 +325,15 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
           </section>
 
           {/* ===== RIGHT SIDE: Two Stacked Antique-Bronze Panels ===== */}
-          <section className="relative h-full flex flex-col justify-center gap-3 md:gap-[2.4cqh] p-4 md:p-0 md:pr-[2.2%] md:pl-[1.2%] md:pt-[8.8%] md:pb-[10.4%]">
+          <section className="relative h-full flex flex-col justify-center gap-3 landscape-sm:gap-2 lg:gap-[2.4cqh] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] landscape-sm:pt-[max(0.5rem,env(safe-area-inset-top))] landscape-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] landscape-sm:pl-2 landscape-sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:p-0 lg:pr-[2.2%] lg:pl-[1.2%] lg:pt-[8.8%] lg:pb-[10.4%]">
             {/* Upper Panel: 戦闘敗北 */}
             <BronzeFramePanel
-              className="w-full md:h-[31.5%] shrink-0"
-              innerClassName="min-h-[82px] md:min-h-0 bg-gradient-to-r from-[#0F0A07] via-[#1B120C] to-[#281A10] flex items-center justify-end px-6 md:px-[4.2cqw]"
+              className="w-full lg:h-[31.5%] shrink-0"
+              innerClassName="min-h-[82px] landscape-sm:min-h-[54px] lg:min-h-0 bg-gradient-to-r from-[#0F0A07] via-[#1B120C] to-[#281A10] flex items-center justify-end px-6 landscape-sm:px-4 lg:px-[4.2cqw]"
             >
               <div className="pointer-events-none absolute inset-x-[4%] bottom-[8px] h-[1px] bg-gradient-to-r from-transparent via-[#A8804C]/45 to-[#C99B58]/60" />
               <h1
-                className="text-[34px] md:text-[3.5cqw] font-black tracking-[0.06em] leading-none"
+                className="text-[34px] sm:text-[42px] landscape-sm:text-[26px] lg:text-[3.5cqw] font-black tracking-[0.06em] leading-none"
                 style={{
                   color: '#C2221D',
                   textShadow:
@@ -347,38 +347,38 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
             {/* Lower Panel: 3 Diamond Tips + Two Framed Plaques + 確認 Button */}
             <BronzeFramePanel
               className="w-full flex-1 min-h-0"
-              innerClassName="bg-gradient-to-b from-[#201710] via-[#17110C] to-[#110C08] flex flex-col justify-between px-5 py-4 md:px-[2.4cqw] md:py-[3.2cqh]"
+              innerClassName="bg-gradient-to-b from-[#201710] via-[#17110C] to-[#110C08] flex flex-col justify-between px-5 py-4 landscape-sm:px-3.5 landscape-sm:py-2.5 lg:px-[2.4cqw] lg:py-[3.2cqh] overflow-y-auto thin-scroll"
             >
-              <ul className="space-y-3 md:space-y-[2.6cqh]">
+              <ul className="space-y-3 landscape-sm:space-y-1.5 lg:space-y-[2.6cqh]">
                 {DEFAULT_DEFEAT_TIPS.map((tip, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 md:gap-[0.9cqw]">
+                  <li key={idx} className="flex items-start gap-2.5 landscape-sm:gap-2 lg:gap-[0.9cqw]">
                     <span
                       aria-hidden="true"
-                      className="mt-[0.42em] w-[8px] h-[8px] md:w-[0.65cqw] md:h-[0.65cqw] rotate-45 bg-[#D4AE6A] shrink-0 shadow-[0_0_6px_rgba(212,174,106,0.55)]"
+                      className="mt-[0.42em] w-[8px] h-[8px] landscape-sm:w-[6px] landscape-sm:h-[6px] lg:w-[0.65cqw] lg:h-[0.65cqw] rotate-45 bg-[#D4AE6A] shrink-0 shadow-[0_0_6px_rgba(212,174,106,0.55)]"
                     />
-                    <span className="text-[12.5px] md:text-[1.06cqw] font-medium leading-[1.58] text-[#EFE5D1]">
+                    <span className="text-[12.5px] sm:text-[14px] landscape-sm:text-[11px] lg:text-[1.06cqw] font-medium leading-[1.58] landscape-sm:leading-[1.35] text-[#EFE5D1]">
                       {tip}
                     </span>
                   </li>
                 ))}
               </ul>
 
-              <div className="mt-5 md:mt-auto pt-3 flex flex-wrap md:flex-nowrap items-end justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3 md:gap-[2.0cqw]">
-                  <div className="space-y-1.5">
-                    <span className="inline-block px-2.5 py-[3px] md:px-[0.7cqw] md:py-[0.4cqh] rounded-[2px] border border-[#9E7A4C]/85 bg-[#2A1F16] text-[11px] md:text-[0.86cqw] font-black text-[#E8CFA0] leading-none">
+              <div className="mt-5 landscape-sm:mt-2 lg:mt-auto pt-3 landscape-sm:pt-2 flex flex-wrap landscape-sm:flex-nowrap lg:flex-nowrap items-end justify-between gap-3 landscape-sm:gap-2">
+                <div className="flex flex-wrap items-center gap-3 landscape-sm:gap-2.5 lg:gap-[2.0cqw]">
+                  <div className="space-y-1.5 landscape-sm:space-y-0.5">
+                    <span className="inline-block px-2.5 py-[3px] lg:px-[0.7cqw] lg:py-[0.4cqh] rounded-[2px] border border-[#9E7A4C]/85 bg-[#2A1F16] text-[11px] landscape-sm:text-[9.5px] lg:text-[0.86cqw] font-black text-[#E8CFA0] leading-none">
                       戦闘記録
                     </span>
-                    <div className="font-num text-[11px] md:text-[0.78cqw] font-bold text-[#BFA988] tabular-nums pl-0.5">
+                    <div className="font-num text-[11px] landscape-sm:text-[10px] lg:text-[0.78cqw] font-bold text-[#BFA988] tabular-nums pl-0.5">
                       {info.modeName} · {info.turns}ターン
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <span className="inline-block px-2.5 py-[3px] md:px-[0.7cqw] md:py-[0.4cqh] rounded-[2px] border border-[#9E7A4C]/85 bg-[#2A1F16] text-[11px] md:text-[0.86cqw] font-black text-[#E8CFA0] leading-none">
+                  <div className="space-y-1.5 landscape-sm:space-y-0.5">
+                    <span className="inline-block px-2.5 py-[3px] lg:px-[0.7cqw] lg:py-[0.4cqh] rounded-[2px] border border-[#9E7A4C]/85 bg-[#2A1F16] text-[11px] landscape-sm:text-[9.5px] lg:text-[0.86cqw] font-black text-[#E8CFA0] leading-none">
                       出撃編成
                     </span>
-                    <div className="font-num text-[11px] md:text-[0.78cqw] font-bold text-[#BFA988] tabular-nums pl-0.5">
+                    <div className="font-num text-[11px] landscape-sm:text-[10px] lg:text-[0.78cqw] font-bold text-[#BFA988] tabular-nums pl-0.5">
                       {info.formationName} · {info.squadCount}人
                     </div>
                   </div>
@@ -390,9 +390,9 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
                     sound.select();
                     onConfirm();
                   }}
-                  className="ml-auto shrink-0 px-7 py-2.5 md:px-[2.4cqw] md:py-[1.6cqh] rounded-[3px] border-[2.5px] border-[#C9A060] hover:border-[#FFE498] bg-gradient-to-b from-[#2A2018] via-[#1C150F] to-[#110C08] hover:brightness-120 text-[#FAF0D6] text-[16px] md:text-[1.45cqw] font-black tracking-[0.08em] inline-flex items-center gap-2 md:gap-[0.5cqw] cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,228,152,0.22)] transition-all"
+                  className="ml-auto shrink-0 min-h-[48px] landscape-sm:min-h-[40px] px-7 py-2.5 landscape-sm:px-5 landscape-sm:py-1.5 lg:px-[2.4cqw] lg:py-[1.6cqh] rounded-[3px] border-[2.5px] border-[#C9A060] hover:border-[#FFE498] bg-gradient-to-b from-[#2A2018] via-[#1C150F] to-[#110C08] hover:brightness-120 text-[#FAF0D6] text-[16px] landscape-sm:text-[14px] lg:text-[1.45cqw] font-black tracking-[0.08em] inline-flex items-center gap-2 lg:gap-[0.5cqw] cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,228,152,0.22)] transition-all"
                 >
-                  <Check className="w-5 h-5 md:w-[1.55cqw] md:h-[1.55cqw] text-[#F2E6CA]" strokeWidth={3.2} />
+                  <Check className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4 lg:w-[1.55cqw] lg:h-[1.55cqw] text-[#F2E6CA]" strokeWidth={3.2} />
                   確認
                 </button>
               </div>
@@ -404,11 +404,11 @@ export const DefeatResultScreen: React.FC<DefeatResultScreenProps> = ({
       {/* ===== Match Statistics Modal ===== */}
       {showStatsModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/78 flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-black/78 flex items-center justify-center p-3 sm:p-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
           onClick={() => setShowStatsModal(false)}
         >
           <BronzeFramePanel
-            className="w-full max-w-[680px] max-h-[86vh]"
+            className="w-full max-w-[680px] max-h-[86dvh]"
             innerClassName="bg-gradient-to-b from-[#1C1611] via-[#140F0B] to-[#0E0A08] p-4 sm:p-5 flex flex-col gap-3.5 overflow-y-auto thin-scroll"
           >
             <div

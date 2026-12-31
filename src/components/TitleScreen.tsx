@@ -262,7 +262,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <div
       onClick={handleBackdropClick}
-      className="relative h-screen w-screen overflow-hidden select-none cursor-pointer bg-[#120F16] flex flex-col justify-between"
+      className="relative h-dvh w-full overflow-hidden select-none cursor-pointer bg-[#120F16] flex flex-col justify-between pb-safe"
     >
       {/* Dramatic Atmospheric Full-Bleed Backdrop */}
       <div
@@ -362,25 +362,25 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       />
 
       {/* Top-Right Compact Mute Button */}
-      <div className="relative z-20 flex items-center justify-end p-4 sm:p-6">
+      <div className="relative z-20 flex items-center justify-end p-4 sm:p-6 landscape-sm:p-3 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onToggleMute();
           }}
-          className="w-10 h-10 rounded-full bg-[#13181E]/85 hover:bg-[#1F2730] border border-[#EAB731]/35 flex items-center justify-center text-[#F2E9CE] card-shadow transition-colors cursor-pointer"
+          className="w-11 h-11 landscape-sm:w-10 landscape-sm:h-10 rounded-full bg-[#13181E]/85 hover:bg-[#1F2730] border border-[#EAB731]/35 flex items-center justify-center text-[#F2E9CE] card-shadow transition-colors cursor-pointer"
           aria-label={muted ? '音声をオンにする' : '音声をミュートにする'}
           title={muted ? '音声オン' : 'ミュート'}
         >
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
         </button>
       </div>
 
       {/* Center Hero Composition */}
-      <div className="relative z-10 flex flex-col items-center justify-end flex-1 pb-8 sm:pb-12">
-        <div className="flex items-center justify-center gap-4 sm:gap-6 px-4 mb-4 sm:mb-6">
-          <div className="relative w-[76px] h-[94px] sm:w-[104px] sm:h-[126px] shrink-0 drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]">
+      <div className="relative z-10 flex flex-col items-center justify-end landscape-sm:justify-center flex-1 pb-8 sm:pb-12 landscape-sm:pb-2">
+        <div className="flex items-center justify-center gap-4 sm:gap-6 px-4 mb-4 sm:mb-6 landscape-sm:mb-3">
+          <div className="relative w-[76px] h-[94px] sm:w-[104px] sm:h-[126px] landscape-sm:w-[68px] landscape-sm:h-[82px] shrink-0 drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]">
             <svg viewBox="0 0 100 120" className="w-full h-full" aria-hidden="true">
               <polygon
                 points="50,6 92,30 84,88 50,114 16,88 8,30"
@@ -409,19 +409,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </svg>
           </div>
 
-          <div className="flex flex-col items-start leading-[0.86] drop-shadow-[0_5px_0_rgba(20,10,8,0.92)]">
-            <span className="font-num font-black tracking-[0.04em] text-[48px] sm:text-[72px] text-transparent bg-clip-text bg-gradient-to-b from-[#FFE680] via-[#EAB731] to-[#B7791F]">
+          <div className="flex flex-col items-start landscape-sm:flex-row landscape-sm:gap-3 leading-[0.86] drop-shadow-[0_5px_0_rgba(20,10,8,0.92)]">
+            <span className="font-num font-black tracking-[0.04em] text-[48px] sm:text-[72px] landscape-sm:text-[52px] text-transparent bg-clip-text bg-gradient-to-b from-[#FFE680] via-[#EAB731] to-[#B7791F]">
               PICTO
             </span>
-            <span className="font-num font-black tracking-[0.04em] text-[48px] sm:text-[72px] text-transparent bg-clip-text bg-gradient-to-b from-[#FFE680] via-[#EAB731] to-[#B7791F]">
+            <span className="font-num font-black tracking-[0.04em] text-[48px] sm:text-[72px] landscape-sm:text-[52px] text-transparent bg-clip-text bg-gradient-to-b from-[#FFE680] via-[#EAB731] to-[#B7791F]">
               DUEL
             </span>
           </div>
         </div>
 
         {/* Full-Width Horizontal Crimson Ribbon Banner */}
-        <div className="w-full py-2.5 sm:py-3.5 bg-gradient-to-r from-[#5E0A0E] via-[#8E151B] to-[#5E0A0E] border-y-2 border-[#3C0508] shadow-[0_6px_26px_rgba(0,0,0,0.65)] flex items-center justify-center px-4">
-          <div className="flex items-center gap-3 sm:gap-5 text-[#F6E8C8] font-black tracking-[0.22em] sm:tracking-[0.28em] text-[13px] sm:text-[18px] whitespace-nowrap">
+        <div className="w-full py-2.5 sm:py-3.5 landscape-sm:py-1.5 bg-gradient-to-r from-[#5E0A0E] via-[#8E151B] to-[#5E0A0E] border-y-2 border-[#3C0508] shadow-[0_6px_26px_rgba(0,0,0,0.65)] flex items-center justify-center px-4">
+          <div className="flex items-center gap-3 sm:gap-5 text-[#F6E8C8] font-black tracking-[0.22em] sm:tracking-[0.28em] text-[13px] sm:text-[18px] landscape-sm:text-[13px] whitespace-nowrap">
             <span>ピクトデュエル</span>
             <span className="text-[#EAB731]/75 text-[10px]" aria-hidden="true">
               ◆
@@ -437,26 +437,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             e.stopPropagation();
             onStart();
           }}
-          className="group mt-5 sm:mt-6 px-12 sm:px-20 py-2.5 transition-transform duration-150 active:scale-[0.97] cursor-pointer"
+          className="group mt-5 sm:mt-6 landscape-sm:mt-3 px-12 sm:px-20 py-2.5 landscape-sm:py-2 transition-transform duration-150 active:scale-[0.97] cursor-pointer"
           style={{
             background:
               'linear-gradient(90deg, rgba(138,104,54,0) 0%, rgba(138,104,54,0.58) 28%, rgba(138,104,54,0.66) 50%, rgba(138,104,54,0.58) 72%, rgba(138,104,54,0) 100%)',
           }}
         >
-          <span className="inline-flex items-center gap-2.5 font-num font-black tracking-[0.18em] text-[18px] sm:text-[22px] text-[#F9E8B2] group-hover:text-white transition-colors drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <span className="inline-flex items-center gap-2.5 font-num font-black tracking-[0.18em] text-[18px] sm:text-[22px] landscape-sm:text-[17px] text-[#F9E8B2] group-hover:text-white transition-colors drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
             <Play className="w-4 h-4 fill-current" />
             TOUCH TO START
           </span>
         </button>
 
         {/* Quiet compact active formation/mode readout */}
-        <div className="mt-2.5 text-[11px] sm:text-[12px] font-bold text-[#CFC3A6]/80 tracking-wide tabular-nums">
+        <div className="mt-2.5 landscape-sm:mt-1.5 text-[11px] sm:text-[12px] font-bold text-[#CFC3A6]/80 tracking-wide tabular-nums">
           {activeFormationName}（出撃 {deployedCount}/{totalCharacters}） · {difficulty === 'normal' ? 'ふつう' : 'つよい'} · {TEMPO_LABEL[tempo]}
         </div>
       </div>
 
       {/* Bottom Utility Bar */}
-      <footer className="relative z-20 flex items-end justify-between gap-4 px-4 sm:px-8 pb-4 sm:pb-6">
+      <footer className="relative z-20 flex items-end justify-between gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] pb-4 sm:pb-6 landscape-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             type="button"

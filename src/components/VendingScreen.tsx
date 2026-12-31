@@ -41,7 +41,7 @@ export const VendingScreen: React.FC<VendingScreenProps> = ({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#0D0A08] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#0D0A08] text-[#F2E9CE] flex items-center justify-center">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -50,19 +50,19 @@ export const VendingScreen: React.FC<VendingScreenProps> = ({
         }}
       />
       <div className="console-stage flex flex-col">
-        <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 pb-4 md:pb-[13%] z-10">
-          <div className="w-full max-w-[620px] rounded-[6px] border-[2px] border-[#C59853] bg-gradient-to-b from-[#2A1F16] via-[#1C140E] to-[#110C08] shadow-[0_16px_42px_rgba(0,0,0,0.85)] p-6 sm:p-8 text-center space-y-5">
-            <div className="mx-auto w-16 h-16 rounded-full border-[2px] border-[#C59853] bg-[#241B12] flex items-center justify-center">
-              <Store className="w-8 h-8 text-[#E6C36B]" />
+        <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 landscape-sm:p-2 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(2rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] pb-4 landscape-sm:pb-2 lg:pb-[13%] z-10 overflow-y-auto">
+          <div className="w-full max-w-[620px] rounded-[6px] border-[2px] border-[#C59853] bg-gradient-to-b from-[#2A1F16] via-[#1C140E] to-[#110C08] shadow-[0_16px_42px_rgba(0,0,0,0.85)] p-6 sm:p-8 landscape-sm:p-4 text-center space-y-5 landscape-sm:space-y-3">
+            <div className="mx-auto w-16 h-16 landscape-sm:w-11 landscape-sm:h-11 rounded-full border-[2px] border-[#C59853] bg-[#241B12] flex items-center justify-center">
+              <Store className="w-8 h-8 landscape-sm:w-5 landscape-sm:h-5 text-[#E6C36B]" />
             </div>
-            <div className="space-y-1.5">
-              <div className="font-num text-[11px] font-black tracking-[0.22em] text-[#E6C36B]">
+            <div className="space-y-1.5 landscape-sm:space-y-1">
+              <div className="font-num text-[11px] landscape-sm:text-[10px] font-black tracking-[0.22em] text-[#E6C36B]">
                 VENDING · EMPTY
               </div>
-              <h1 className="text-[22px] sm:text-[26px] font-black text-[#FAF0D6]">
+              <h1 className="text-[22px] sm:text-[26px] landscape-sm:text-[19px] font-black text-[#FAF0D6]">
                 自販機（交換対象なし）
               </h1>
-              <p className="text-[13px] text-[#CFC0A3] font-medium leading-relaxed">
+              <p className="text-[13px] landscape-sm:text-[11.5px] text-[#CFC0A3] font-medium leading-relaxed landscape-sm:leading-snug">
                 カードがすべて削除されているため、現在交換可能なカードはありません。
                 <br />
                 破片データのみそのまま保持されています。
@@ -95,7 +95,7 @@ export const VendingScreen: React.FC<VendingScreenProps> = ({
                 type="button"
                 onClick={handleOpenFormation}
                 style={PARCHMENT_BTN_STYLE}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[3px] border-[2px] border-[#261E16] text-[#1A1410] font-black text-[13px] cursor-pointer hover:brightness-105"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-[3px] border-[2px] border-[#261E16] text-[#1A1410] font-black text-[13px] cursor-pointer hover:brightness-105"
               >
                 <Layers className="w-4 h-4" />
                 編成を開く（12人）
@@ -106,7 +106,7 @@ export const VendingScreen: React.FC<VendingScreenProps> = ({
                   onUiClick?.();
                   onNavigateTab('home');
                 }}
-                className="px-5 py-2.5 rounded-[3px] border-[2px] border-[#8E6939] bg-[#241A12] hover:bg-[#332418] text-[#E6CFA0] font-black text-[13px] cursor-pointer"
+                className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-[3px] border-[2px] border-[#8E6939] bg-[#241A12] hover:bg-[#332418] text-[#E6CFA0] font-black text-[13px] cursor-pointer"
               >
                 ホームへ戻る
               </button>

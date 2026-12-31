@@ -212,11 +212,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Hero Pictogram Emblem */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center -mt-[4cqh]">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center -mt-[4cqh] landscape-sm:-mt-6">
           <div
             className={[
               'rounded-full flex items-center justify-center shadow-[0_12px_40px_rgba(0,0,0,0.68)] transition-transform duration-300 group-hover:scale-105',
-              compact ? 'w-28 h-28' : 'w-[14.5cqw] h-[14.5cqw]',
+              compact ? 'w-28 h-28 landscape-sm:w-20 landscape-sm:h-20' : 'w-[14.5cqw] h-[14.5cqw]',
             ].join(' ')}
             style={{
               backgroundColor: 'rgba(246, 243, 236, 0.94)',
@@ -227,15 +227,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               id={featuredChar.icon}
               color={colorMeta.hex}
               accent="#F6F3EC"
-              className={compact ? 'w-20 h-20' : 'w-[9.8cqw] h-[9.8cqw]'}
+              className={compact ? 'w-20 h-20 landscape-sm:w-14 landscape-sm:h-14' : 'w-[9.8cqw] h-[9.8cqw]'}
             />
           </div>
         </div>
 
         {/* Bottom dialogue subtitle */}
-        <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/88 via-black/50 to-transparent flex flex-col items-center text-center ${compact ? 'px-3 pb-3 pt-8' : 'px-[2cqw] pb-[3.2cqh] pt-[8cqh]'}`}>
-          <div className={`flex items-center gap-2 ${compact ? 'mb-0.5' : 'mb-[0.6cqh]'}`}>
-            <span className={`font-black tracking-wide text-[#F7EAD0] ${compact ? 'text-[12px]' : 'text-[1.1cqw]'}`}>
+        <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/88 via-black/50 to-transparent flex flex-col items-center text-center ${compact ? 'px-3 pb-3 pt-8 landscape-sm:px-2.5 landscape-sm:pb-1.5 landscape-sm:pt-5' : 'px-[2cqw] pb-[3.2cqh] pt-[8cqh]'}`}>
+          <div className={`flex items-center gap-2 ${compact ? 'mb-0.5 landscape-sm:mb-0' : 'mb-[0.6cqh]'}`}>
+            <span className={`font-black tracking-wide text-[#F7EAD0] ${compact ? 'text-[12px] landscape-sm:text-[11px]' : 'text-[1.1cqw]'}`}>
               {featuredChar.name}
             </span>
             <span className={`font-bold text-[#C8B28E] ${compact ? 'text-[10px]' : 'text-[0.8cqw]'}`}>
@@ -247,7 +247,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             )}
           </div>
-          <p className={`font-bold text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] leading-snug ${compact ? 'text-[11px]' : 'text-[1.08cqw] max-w-[88%]'}`}>
+          <p className={`font-bold text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] leading-snug ${compact ? 'text-[11px] landscape-sm:text-[10px] landscape-sm:line-clamp-1' : 'text-[1.08cqw] max-w-[88%]'}`}>
             {skillMeta ? skillMeta.description : `${featuredChar.title}`}
           </p>
         </div>
@@ -264,7 +264,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#0D0A08] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#0D0A08] text-[#F2E9CE] flex items-center justify-center">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -276,7 +276,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="console-stage flex flex-col">
         {/* Background blueprint sheet */}
         <div
-          className="pointer-events-none hidden md:flex absolute right-[-3%] bottom-[8%] w-[28%] h-[30%] rotate-[-11deg] border border-[#C9A66B]/18 bg-[#1E1A16]/65 rounded-sm p-[1.2cqw] opacity-60 flex-col justify-between"
+          className="pointer-events-none hidden lg:flex absolute right-[-3%] bottom-[8%] w-[28%] h-[30%] rotate-[-11deg] border border-[#C9A66B]/18 bg-[#1E1A16]/65 rounded-sm p-[1.2cqw] opacity-60 flex-col justify-between"
           aria-hidden="true"
         >
           <div className="font-num font-black tracking-[0.16em] text-[2.2cqw] text-[#0E0B09]/75">
@@ -287,8 +287,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        {/* ===== DESKTOP EXACT 16:9 LAYOUT ===== */}
-        <div className="hidden md:block absolute inset-0 z-10">
+        {/* ===== DESKTOP / WIDE LANDSCAPE 16:9 LAYOUT (>= 1024px) ===== */}
+        <div className="hidden lg:block absolute inset-0 z-10">
           {/* Retro CRT Monitor showing 12 Characters */}
           <section
             className="absolute"
@@ -581,28 +581,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </aside>
         </div>
 
-        {/* ===== MOBILE LAYOUT (< 768px) ===== */}
-        <div className="md:hidden relative z-10 flex-1 min-h-0 flex flex-col gap-2.5 px-3 pt-3 pb-1 overflow-hidden">
+        {/* ===== MOBILE & PORTRAIT TABLET LAYOUT (< 1024px) ===== */}
+        <div className="lg:hidden relative z-10 flex-1 min-h-0 flex flex-col gap-2.5 md:gap-4 landscape-sm:gap-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.35rem,env(safe-area-inset-top))] pb-1 overflow-hidden">
           <div className="flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 landscape-sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => cycleFeatured(-1)}
-                className="h-8 px-2.5 rounded bg-[#180E09] border border-[#A67C43] text-[#F2D59B] inline-flex items-center cursor-pointer"
+                className="min-h-[40px] min-w-[40px] md:min-h-[44px] md:min-w-[44px] landscape-sm:min-h-[34px] landscape-sm:min-w-[34px] px-2.5 landscape-sm:px-2 rounded bg-[#180E09] border border-[#A67C43] text-[#F2D59B] inline-flex items-center justify-center cursor-pointer active:bg-[#2A1910]"
                 aria-label="前のキャラクター"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <ArrowLeftRight className="w-4 h-4 landscape-sm:w-3.5 landscape-sm:h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={randomizeFeatured}
-                className="h-8 px-2.5 rounded bg-[#180E09] border border-[#A67C43] text-[#F2D59B] inline-flex items-center gap-1 text-[10px] font-num font-bold cursor-pointer"
+                className="min-h-[40px] md:min-h-[44px] landscape-sm:min-h-[34px] px-3 landscape-sm:px-2.5 rounded bg-[#180E09] border border-[#A67C43] text-[#F2D59B] inline-flex items-center gap-1.5 text-[11px] md:text-[12px] font-num font-bold cursor-pointer whitespace-nowrap active:bg-[#2A1910]"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3.5 h-3.5 landscape-sm:w-3 landscape-sm:h-3" />
                 {roleMeta.shortLabel}
               </button>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 landscape-sm:gap-1.5">
               {[
                 { key: 'tips' as const, Icon: Megaphone, label: 'ヒント' },
                 { key: 'stats' as const, Icon: Mail, label: '戦績' },
@@ -613,77 +613,97 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   type="button"
                   onClick={() => openModal(key)}
                   aria-label={label}
-                  className="w-8 h-8 rounded bg-[#241612] border border-[#A67C43] text-[#D8B97E] flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 md:w-11 md:h-11 landscape-sm:w-[34px] landscape-sm:h-[34px] rounded bg-[#241612] border border-[#A67C43] text-[#D8B97E] flex items-center justify-center cursor-pointer active:bg-[#352019]"
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-4 landscape-sm:h-4" />
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 rounded-lg bg-[#2C150C] border-2 border-[#8A5B2F] p-1.5 flex flex-col">
-            {renderMainWindowContent(true)}
-            <div className="flex items-center gap-1.5 overflow-x-auto pt-1.5">
-              {characters.map((char) => {
-                const active = featuredChar?.id === char.id;
-                const c = CHARACTER_COLOR_MAP[char.color];
-                return (
-                  <button
-                    key={char.id}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setFeaturedId(char.id);
-                    }}
-                    className={[
-                      'w-8 h-8 shrink-0 rounded border flex items-center justify-center cursor-pointer',
-                      active ? 'bg-[#ECE6D8] border-[#FFE680]' : 'bg-[#171210] border-[#6E4D2D]',
-                    ].join(' ')}
-                    aria-label={char.name}
-                  >
-                    <CardPictogram
-                      id={char.icon}
-                      color={active ? c.hex : c.borderHex}
-                      accent={active ? '#ECE6D8' : '#171210'}
-                      className="w-5 h-5"
-                    />
-                  </button>
-                );
-              })}
+          <div className="flex-1 min-h-0 flex flex-col landscape-sm:grid landscape-sm:grid-cols-[1.45fr_0.55fr] gap-2.5 md:gap-4 landscape-sm:gap-2">
+            <div className="flex-1 min-h-0 rounded-lg bg-[#2C150C] border-2 border-[#8A5B2F] p-1.5 md:p-2.5 landscape-sm:p-1.5 flex flex-col gap-2 landscape-sm:gap-1">
+              {renderMainWindowContent(true)}
+              <div className="flex items-center md:justify-center gap-1.5 md:gap-2 landscape-sm:gap-1 overflow-x-auto touch-scroll-x pt-0.5 pb-0.5 shrink-0">
+                {characters.map((char) => {
+                  const active = featuredChar?.id === char.id;
+                  const c = CHARACTER_COLOR_MAP[char.color];
+                  return (
+                    <button
+                      key={char.id}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setFeaturedId(char.id);
+                      }}
+                      className={[
+                        'w-10 h-10 md:w-12 md:h-12 landscape-sm:w-8 landscape-sm:h-8 shrink-0 rounded border-2 flex items-center justify-center cursor-pointer transition-colors',
+                        active ? 'bg-[#ECE6D8] border-[#FFE680]' : 'bg-[#171210] border-[#6E4D2D]',
+                      ].join(' ')}
+                      aria-label={char.name}
+                    >
+                      <CardPictogram
+                        id={char.icon}
+                        color={active ? c.hex : c.borderHex}
+                        accent={active ? '#ECE6D8' : '#171210'}
+                        className="w-6 h-6 md:w-7 md:h-7 landscape-sm:w-5 landscape-sm:h-5"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-3 gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                onOpenBattleSelect();
-              }}
-              className="rounded-md border border-[#B38849] bg-[#203247] py-2.5 px-2 text-center cursor-pointer"
-            >
-              <div className="text-[12px] font-black text-white">フリー対戦</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                onOpenDeckEditor();
-              }}
-              className="rounded-md border border-[#B38849] bg-[#261B0E] py-2.5 px-2 text-center cursor-pointer"
-            >
-              <div className="text-[12px] font-black text-[#FFD86B]">編成</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenCatalog) onOpenCatalog(null);
-                else openModal('catalog');
-              }}
-              className="rounded-md border border-[#B38849] bg-[#183036] py-2.5 px-2 text-center cursor-pointer"
-            >
-              <div className="text-[12px] font-black text-[#D8F3F2]">図鑑</div>
-            </button>
+            <div className="grid grid-cols-3 landscape-sm:grid-cols-1 landscape-sm:grid-rows-3 gap-2 md:gap-3.5 landscape-sm:gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onOpenBattleSelect();
+                }}
+                className="min-h-[52px] md:min-h-[72px] landscape-sm:min-h-0 landscape-sm:h-full rounded-md border-2 border-[#B38849] bg-gradient-to-br from-[#1C2A3B] to-[#121B26] py-2.5 md:py-3 landscape-sm:py-1 px-2 md:px-4 landscape-sm:px-3 text-center landscape-sm:text-left flex flex-col landscape-sm:flex-row items-center justify-center landscape-sm:justify-start gap-0.5 landscape-sm:gap-2 cursor-pointer active:scale-[0.98]"
+              >
+                <Swords className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-5 landscape-sm:h-5 text-[#9DC5F5] shrink-0" />
+                <div className="flex flex-col landscape-sm:items-start min-w-0">
+                  <div className="text-[12px] md:text-[15px] landscape-sm:text-[13px] font-black text-white whitespace-nowrap">フリー対戦</div>
+                  <div className="hidden md:block landscape-sm:hidden text-[11px] font-bold text-[#B8D5F8]">
+                    {difficulty === 'normal' ? 'ふつう' : 'つよい'} · {TEMPO_LABEL[tempo]}
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onOpenDeckEditor();
+                }}
+                className="min-h-[52px] md:min-h-[72px] landscape-sm:min-h-0 landscape-sm:h-full rounded-md border-2 border-[#B38849] bg-gradient-to-br from-[#2B1F0F] to-[#120D08] py-2.5 md:py-3 landscape-sm:py-1 px-2 md:px-4 landscape-sm:px-3 text-center landscape-sm:text-left flex flex-col landscape-sm:flex-row items-center justify-center landscape-sm:justify-start gap-0.5 landscape-sm:gap-2 cursor-pointer active:scale-[0.98]"
+              >
+                <Users className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-5 landscape-sm:h-5 text-[#EAB731] shrink-0" />
+                <div className="flex flex-col landscape-sm:items-start min-w-0">
+                  <div className="text-[12px] md:text-[15px] landscape-sm:text-[13px] font-black text-[#FFD86B] whitespace-nowrap">編成</div>
+                  <div className="hidden md:block landscape-sm:hidden text-[11px] font-bold text-[#D9C79E] truncate max-w-full">
+                    {activeFormation?.name} · 全{characters.length}人
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenCatalog) onOpenCatalog(null);
+                  else openModal('catalog');
+                }}
+                className="min-h-[52px] md:min-h-[72px] landscape-sm:min-h-0 landscape-sm:h-full rounded-md border-2 border-[#B38849] bg-gradient-to-br from-[#14282C] to-[#0E1A1E] py-2.5 md:py-3 landscape-sm:py-1 px-2 md:px-4 landscape-sm:px-3 text-center landscape-sm:text-left flex flex-col landscape-sm:flex-row items-center justify-center landscape-sm:justify-start gap-0.5 landscape-sm:gap-2 cursor-pointer active:scale-[0.98]"
+              >
+                <BookOpen className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-5 landscape-sm:h-5 text-[#7AD2CE] shrink-0" />
+                <div className="flex flex-col landscape-sm:items-start min-w-0">
+                  <div className="text-[12px] md:text-[15px] landscape-sm:text-[13px] font-black text-[#D8F3F2] whitespace-nowrap">図鑑</div>
+                  <div className="hidden md:block landscape-sm:hidden text-[11px] font-bold text-[#9AC9C7]">
+                    カード {SKILL_CARDS.length}種
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
 

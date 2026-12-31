@@ -247,14 +247,14 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
     characters.find((c) => c.id === activeFormation?.deployedIds[0]) ?? characters[0];
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#080605] flex items-center justify-center">
-      {/* ===== Desktop Exact 16:9 Stage (1920 x 1080 proportion) ===== */}
-      <div className="hidden md:flex relative w-full h-full items-center justify-center bg-[#060504]">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#080605] flex items-center justify-center">
+      {/* ===== Desktop Exact 16:9 Stage (>= 1024px) ===== */}
+      <div className="hidden lg:flex relative w-full h-full items-center justify-center bg-[#060504]">
         <div
           className="console-stage relative overflow-hidden"
           style={{
-            width: 'min(100vw, 177.7778vh)',
-            height: 'min(100vh, 56.25vw)',
+            width: 'min(100vw, 177.7778dvh)',
+            height: 'min(100dvh, 56.25vw)',
             background:
               'radial-gradient(ellipse at 48% 36%, #241913 0%, #120C09 54%, #050403 100%)',
           }}
@@ -878,28 +878,28 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
         </div>
       </div>
 
-      {/* ===== Mobile Stacked Layout (< 768px) ===== */}
-      <div className="md:hidden h-screen w-screen flex flex-col bg-[#120D0A] text-[#F4F1EA]">
-        <header className="px-3 py-2.5 bg-gradient-to-b from-[#3A281A] to-[#1A120C] border-b border-[#8E6939] shrink-0 space-y-2">
+      {/* ===== Mobile & Portrait Tablet Stacked Layout (< 1024px) ===== */}
+      <div className="lg:hidden h-dvh w-full flex flex-col bg-[#120D0A] text-[#F4F1EA]">
+        <header className="pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.35rem,env(safe-area-inset-top))] pb-2.5 landscape-sm:pb-1.5 bg-gradient-to-b from-[#3A281A] to-[#1A120C] border-b border-[#8E6939] shrink-0 space-y-2 landscape-sm:space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h1 className="text-[16px] font-black text-[#FAF0D6] leading-tight">
+            <div className="landscape-sm:flex landscape-sm:items-baseline landscape-sm:gap-2 min-w-0">
+              <h1 className="text-[16px] md:text-[20px] landscape-sm:text-[14px] font-black text-[#FAF0D6] leading-tight truncate">
                 {activeFormation?.name}（12人）
               </h1>
-              <div className="text-[11px] font-bold text-[#C8A670] tabular-nums">
+              <div className="text-[11px] md:text-[12px] landscape-sm:text-[10px] font-bold text-[#C8A670] tabular-nums whitespace-nowrap">
                 全{characters.length}人 · 編集済 {customizedCount}
               </div>
             </div>
             <button
               type="button"
               onClick={() => setShowResetAllModal(true)}
-              className="px-2.5 py-1.5 rounded-[2px] bg-[#9E2116] border border-[#2A100C] text-[#FFF1D6] text-[11px] font-black whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] landscape-sm:min-h-[30px] px-3.5 landscape-sm:px-2.5 py-1.5 landscape-sm:py-0.5 rounded-[3px] bg-[#9E2116] border border-[#2A100C] text-[#FFF1D6] text-[12px] landscape-sm:text-[11px] font-black whitespace-nowrap cursor-pointer"
             >
               全員初期化
             </button>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex gap-1.5 md:gap-2 overflow-x-auto touch-scroll-x pb-0.5">
             {formations.map((f) => {
               const active = f.id === activeFormation?.id;
               return (
@@ -908,7 +908,7 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
                   type="button"
                   onClick={() => onSelectFormation(f.id)}
                   className={[
-                    'px-2.5 py-1 rounded-[2px] border text-[11px] font-black whitespace-nowrap shrink-0 cursor-pointer',
+                    'min-h-[38px] landscape-sm:min-h-[28px] px-3 landscape-sm:px-2.5 py-1 landscape-sm:py-0.5 rounded-[3px] border text-[11px] md:text-[12px] landscape-sm:text-[10.5px] font-black whitespace-nowrap shrink-0 cursor-pointer',
                     active
                       ? 'bg-[#2A1D12] border-[#F2AE2E] text-[#FFF1CC]'
                       : 'bg-[#1D150F] border-[#6D4F2D] text-[#C8A670]',
@@ -921,8 +921,8 @@ export const DeckEditorScreen: React.FC<DeckEditorScreenProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto p-2.5">
-          <div className="grid grid-cols-3 gap-2">
+        <main className="flex-1 min-h-0 overflow-y-auto thin-scroll p-2.5 md:p-5 landscape-sm:p-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] md:pl-[max(1.25rem,env(safe-area-inset-left))] md:pr-[max(1.25rem,env(safe-area-inset-right))]">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 landscape-sm:grid-cols-6 gap-2 md:gap-3.5 landscape-sm:gap-2 max-w-5xl landscape-sm:max-w-none mx-auto">
             {displayedCharacters.map((char) => {
               const colorMeta = CHARACTER_COLOR_MAP[char.color];
               const customized = isCharacterCustomized(char);

@@ -105,8 +105,8 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
 
   return (
     <>
-      {/* ===== Desktop / 16:9 Stage Exact Reference Positioning ===== */}
-      <footer className="hidden md:block pointer-events-none absolute inset-0 z-30">
+      {/* ===== Desktop / Wide Landscape 16:9 Stage (>= 1024px) ===== */}
+      <footer className="hidden lg:block pointer-events-none absolute inset-0 z-30">
         {/* Bottom-Left Chamfered Status Plaque (x:1.45% w:53.1% y:87.4% h:10.7%) */}
         <div
           className="pointer-events-auto absolute p-[2px] bg-gradient-to-b from-[#D2A663] via-[#8F6532] to-[#5E3E1C] shadow-[0_8px_24px_rgba(0,0,0,0.88)]"
@@ -247,26 +247,30 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
         </nav>
       </footer>
 
-      {/* ===== Mobile Stacked Footer (< 768px) ===== */}
-      <footer className="md:hidden relative z-30 w-full px-3 pb-2.5 pt-1.5 shrink-0 flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-[4px] bg-gradient-to-b from-[#231B15] to-[#130E0A] border border-[#B38849]">
+      {/* ===== Mobile & Portrait Tablet Stacked Footer (< 1024px) ===== */}
+      <footer className="lg:hidden relative z-30 w-full pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))] pt-1.5 landscape-sm:pt-1 pb-[max(0.625rem,env(safe-area-inset-bottom))] landscape-sm:pb-[max(0.375rem,env(safe-area-inset-bottom))] shrink-0 flex flex-col landscape-sm:flex-row landscape-sm:items-stretch gap-2 landscape-sm:gap-2">
+        <div className="flex items-center justify-between gap-2 md:gap-4 landscape-sm:gap-2.5 px-3 md:px-4 landscape-sm:px-2.5 py-1.5 md:py-2 landscape-sm:py-1 rounded-[4px] bg-gradient-to-b from-[#231B15] to-[#130E0A] border border-[#B38849] landscape-sm:shrink-0">
           <div className="flex items-baseline gap-1 shrink-0">
-            <span className="text-[9px] font-num font-bold text-[#D9C79E]">LV</span>
-            <span className="text-[20px] font-num font-black text-[#F7EBCB] leading-none tabular-nums">
+            <span className="text-[9px] md:text-[11px] font-num font-bold text-[#D9C79E]">LV</span>
+            <span className="text-[20px] md:text-[24px] landscape-sm:text-[18px] font-num font-black text-[#F7EBCB] leading-none tabular-nums">
               {String(level).padStart(2, '0')}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[#0B0806] border border-[#7D5E37] shrink-0">
-            <Ticket className="w-3.5 h-3.5 text-[#FFD460] shrink-0" />
-            <span className="text-[12px] font-num font-black text-white tabular-nums leading-none">
+          <div className="hidden sm:flex landscape-sm:hidden items-center gap-2 px-2.5 py-1 rounded-[3px] border border-[#7D5E37]/70 bg-[#142323]/80 min-w-0 max-w-[180px]">
+            <CardPictogram id={activeDeckIcon} color="#F2C85B" accent="#142323" className="w-5 h-5 shrink-0" />
+            <span className="text-[11px] font-black text-[#FAF0D6] truncate">{activeDeckName}</span>
+          </div>
+          <div className="flex items-center gap-1.5 px-2 md:px-3 landscape-sm:px-2 py-1 landscape-sm:py-0.5 rounded-[2px] bg-[#0B0806] border border-[#7D5E37] shrink-0">
+            <Ticket className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FFD460] shrink-0" />
+            <span className="text-[12px] md:text-[14px] landscape-sm:text-[11px] font-num font-black text-white tabular-nums leading-none">
               {displayTickets}
             </span>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <LunacyEmblem className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-1 md:gap-1.5 shrink-0">
+            <LunacyEmblem className="w-4 h-4 md:w-5 md:h-5 landscape-sm:w-4 landscape-sm:h-4 shrink-0" />
             <div className="leading-none">
-              <div className="text-[7px] font-num font-black text-[#E05248] tracking-wider">LUNACY</div>
-              <div className="text-[13px] font-num font-black text-[#FF493D] tabular-nums leading-none">
+              <div className="text-[7px] md:text-[8.5px] landscape-sm:hidden font-num font-black text-[#E05248] tracking-wider">LUNACY</div>
+              <div className="text-[13px] md:text-[15px] landscape-sm:text-[12px] font-num font-black text-[#FF493D] tabular-nums leading-none">
                 {displayLunacy}
               </div>
             </div>
@@ -274,7 +278,7 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
           <button
             type="button"
             onClick={onShortcutClick}
-            className="text-[10px] font-black text-[#FFE08A] whitespace-nowrap px-2 py-1 rounded bg-[#2B1D14] border border-[#8A6A3E] cursor-pointer ml-auto"
+            className="text-[10px] md:text-[12px] landscape-sm:text-[10px] font-black text-[#FFE08A] whitespace-nowrap px-2.5 md:px-3.5 landscape-sm:px-2 min-h-[34px] md:min-h-[38px] landscape-sm:min-h-[32px] rounded bg-[#2B1D14] border border-[#8A6A3E] hover:border-[#FFE08A] cursor-pointer ml-auto landscape-sm:ml-0 shrink-0"
           >
             {shortcutLabel}
           </button>
@@ -282,7 +286,7 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
 
         <nav
           aria-label="メインナビゲーション"
-          className="flex items-stretch justify-between gap-1 px-1.5 py-1.5 rounded-[4px] bg-gradient-to-b from-[#4E1311] to-[#230807] border border-[#B38849]"
+          className="flex items-stretch justify-between gap-1 md:gap-2 landscape-sm:gap-1 landscape-sm:flex-1 landscape-sm:min-w-0 px-1.5 md:px-2.5 landscape-sm:px-1.5 py-1.5 landscape-sm:py-1 rounded-[4px] bg-gradient-to-b from-[#4E1311] to-[#230807] border border-[#B38849]"
         >
           {DOCK_ITEMS.map(({ key, label, Icon }) => {
             const active = activeTab === key;
@@ -292,14 +296,14 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
                 type="button"
                 onClick={() => onSelectTab(key)}
                 className={[
-                  'flex-1 min-w-0 h-[44px] rounded-[3px] border flex flex-col items-center justify-center gap-0.5 cursor-pointer',
+                  'flex-1 min-w-0 h-[46px] md:h-[54px] landscape-sm:h-[40px] rounded-[3px] border flex flex-col landscape-sm:flex-row items-center justify-center gap-0.5 md:gap-1 landscape-sm:gap-1.5 cursor-pointer transition-colors px-1',
                   active
                     ? 'bg-gradient-to-b from-[#9E2116] to-[#520F0A] border-[#FFD86B] text-[#FFE48F]'
-                    : 'bg-[#1D120C]/90 border-[#7D5B34] text-[#B89862]',
+                    : 'bg-[#1D120C]/90 border-[#7D5B34] text-[#B89862] active:bg-[#2F1D14]',
                 ].join(' ')}
               >
-                <Icon className="w-4 h-4" />
-                <span className="text-[9px] font-black leading-none whitespace-nowrap">
+                <Icon className="w-[18px] h-[18px] md:w-5 md:h-5 landscape-sm:w-4 landscape-sm:h-4 shrink-0" />
+                <span className="text-[9.5px] md:text-[11px] landscape-sm:text-[10.5px] font-black leading-none whitespace-nowrap">
                   {label}
                 </span>
               </button>

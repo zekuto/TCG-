@@ -40,6 +40,8 @@ import {
   SkillCardDef,
   SkillCardRarity,
   THRUST_DEF_RATIO,
+  type CardActorStats,
+  type CardTargetStats,
   getCardDisplayRange,
 } from '../game/skillCards';
 import { CardPictogram } from '../game/pictograms';
@@ -751,20 +753,31 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         );
         if (card.id === 'sc_aegis') {
           const teamShield = Math.max(MIN_AEGIS_SHIELD, Math.round(shieldGain * AEGIS_TEAM_RATIO));
-          let aliveCount = 0;
+          let totalS = 0;
+          let updatedCount = 0;
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
-              u.shield += teamShield;
-              aliveCount += 1;
-              spawnFloat(u.uid, `盾+${teamShield}`, 'shield');
+              const prevShield = u.shield;
+              const nextShield = Math.max(prevShield, teamShield);
+              const deltaShield = nextShield - prevShield;
+              u.shield = nextShield;
+              totalS += deltaShield;
+              if (deltaShield > 0) {
+                updatedCount += 1;
+                spawnFloat(u.uid, `盾${nextShield}`, 'shield');
+              } else {
+                spawnFloat(u.uid, `盾維持(${prevShield})`, 'shield');
+              }
             }
           });
           if (side === 'player') {
-            const totalS = teamShield * aliveCount;
             ms.totalShieldGranted += totalS;
             if (actorStat) actorStat.shieldGranted += totalS;
           }
-          const suffix = `→ 全体に盾+${teamShield}`;
+          const suffix =
+            updatedCount > 0
+              ? `→ 全体に盾${teamShield}（${updatedCount}人更新）`
+              : `→ 全体に盾${teamShield}（既存盾維持）`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
             textBefore: actor.config.name,
@@ -772,13 +785,23 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           });
         } else if (actorRef) {
           // sc_guard / sc_parry / sc_iron_wall strictly target self
-          actorRef.shield += shieldGain;
+          const prevShield = actorRef.shield;
+          const nextShield = Math.max(prevShield, shieldGain);
+          const deltaShield = nextShield - prevShield;
+          actorRef.shield = nextShield;
           if (side === 'player') {
-            ms.totalShieldGranted += shieldGain;
-            if (actorStat) actorStat.shieldGranted += shieldGain;
+            ms.totalShieldGranted += deltaShield;
+            if (actorStat) actorStat.shieldGranted += deltaShield;
           }
-          spawnFloat(actorRef.uid, `盾+${shieldGain}`, 'shield');
-          const suffix = `→ 自身に盾+${shieldGain}`;
+          if (deltaShield > 0) {
+            spawnFloat(actorRef.uid, `盾${nextShield}`, 'shield');
+          } else {
+            spawnFloat(actorRef.uid, `盾維持(${prevShield})`, 'shield');
+          }
+          const suffix =
+            deltaShield > 0
+              ? `→ 自身の盾を${nextShield}に更新`
+              : `→ 盾維持（現在${prevShield}≧${shieldGain}）`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
             textBefore: actor.config.name,
@@ -799,10 +822,17 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
             if (u.hp > 0) {
               const actualH = Math.min(u.maxHp - u.hp, h);
               u.hp += actualH;
-              u.shield += SANCTUARY_FLAT_SHIELD;
+              const prevShield = u.shield;
+              const nextShield = Math.max(prevShield, SANCTUARY_FLAT_SHIELD);
+              const deltaShield = nextShield - prevShield;
+              u.shield = nextShield;
               totalH += actualH;
-              totalS += SANCTUARY_FLAT_SHIELD;
-              spawnFloat(u.uid, `+${h} 盾+${SANCTUARY_FLAT_SHIELD}`, 'heal');
+              totalS += deltaShield;
+              spawnFloat(
+                u.uid,
+                deltaShield > 0 ? `+${h} 盾${nextShield}` : `+${h}`,
+                'heal',
+              );
             }
           });
           if (side === 'player') {
@@ -813,7 +843,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
               actorStat.shieldGranted += totalS;
             }
           }
-          const suffix = `→ 全体を+${h}回復＆盾+${SANCTUARY_FLAT_SHIELD}`;
+          const suffix = `→ 全体を+${h}回復＆盾${SANCTUARY_FLAT_SHIELD}（上位上書き）`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
             textBefore: actor.config.name,
@@ -1002,7 +1032,22 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
 
       // Tap (minimal movement) -> toggle card detail popover!
       if (!curr.active) {
-        showCardDetailPinned(curr.handCard.card, dragSourceElRef.current, curr.handCard.uid);
+        const actorUnit = alliesRef.current.find((u) => u.uid === curr.actorUid);
+        const actorStats: CardActorStats | undefined = actorUnit
+          ? {
+              atk: actorUnit.atk,
+              atkBuff: actorUnit.atkBuff,
+              def: actorUnit.def,
+              spd: actorUnit.spd,
+              skillId: actorUnit.config.skillId,
+            }
+          : undefined;
+        showCardDetailPinned(
+          curr.handCard.card,
+          dragSourceElRef.current,
+          curr.handCard.uid,
+          actorStats,
+        );
         return;
       }
 
@@ -1224,6 +1269,20 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
     [allies, selectedActorUid],
   );
 
+  const activeActorStats = useMemo<CardActorStats | undefined>(
+    () =>
+      activeActor
+        ? {
+            atk: activeActor.atk,
+            atkBuff: activeActor.atkBuff,
+            def: activeActor.def,
+            spd: activeActor.spd,
+            skillId: activeActor.config.skillId,
+          }
+        : undefined,
+    [activeActor],
+  );
+
   const activeZone = activeActor ? unitZones[activeActor.uid] : undefined;
   const activeHand = activeZone?.hand ?? [];
   const activeDeckCount = activeZone?.deck.length ?? 0;
@@ -1265,10 +1324,10 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       return (
         <div
           key={`slot_${side}_${idx}`}
-          className="h-full aspect-[3/4.05] max-w-[148px] rounded-[12px] border border-dashed border-[#6D7356]/55 bg-[#0C1412]/35 flex flex-col items-center justify-center text-[#5A6A63]"
+          className="flex-1 sm:flex-none min-w-0 h-full max-h-[168px] sm:max-h-none sm:aspect-[3/4.05] landscape-sm:aspect-[3/3.2] max-w-[148px] rounded-[8px] sm:rounded-[12px] border border-dashed border-[#6D7356]/55 bg-[#0C1412]/35 flex flex-col items-center justify-center text-[#5A6A63]"
         >
           {unit ? (
-            <span className="text-[10px] font-bold opacity-65">戦闘不能</span>
+            <span className="text-[9px] sm:text-[10px] font-bold opacity-65 text-center px-0.5">戦闘不能</span>
           ) : null}
         </div>
       );
@@ -1319,7 +1378,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           }
         }}
         className={[
-          'relative h-full aspect-[3/4.05] max-w-[148px] rounded-[4px] border-[2px] p-[5px] flex flex-col justify-between text-left transition-all overflow-hidden',
+          'relative flex-1 sm:flex-none min-w-0 h-full max-h-[168px] sm:max-h-none sm:aspect-[3/4.05] landscape-sm:aspect-[3/3.2] max-w-[148px] rounded-[4px] border-[2px] p-[3px] sm:p-[5px] landscape-sm:p-[3px] flex flex-col justify-between text-left transition-all overflow-hidden',
           side === 'player' ? 'cursor-pointer' : 'cursor-default',
           isHoveredDropTarget
             ? side === 'enemy'
@@ -1352,17 +1411,17 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         title={`${unit.config.name}（${SKILL_MAP[unit.config.skillId]?.name ?? ''}）· 手札 ${unitHandCount} / 山札 ${unitDeckCount} / 捨て札 ${unitDiscardCount}`}
       >
         {/* Top role pill, hand count badge & shield/buff */}
-        <div className="flex items-center justify-between gap-1 leading-none">
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center justify-between gap-0.5 leading-none min-w-0">
+          <div className="flex items-center gap-0.5 min-w-0">
             <span
-              className="text-[9px] font-black px-1.5 py-0.5 rounded-[2px] bg-black/80 border"
+              className="text-[8px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-[2px] bg-black/80 border truncate"
               style={{ color: glow.text, borderColor: `${glow.border}AA` }}
             >
               {roleMeta.shortLabel}
             </span>
             <span
               className={[
-                'inline-flex items-center gap-0.5 text-[9px] font-num font-black px-1 py-0.5 rounded-[2px] border tabular-nums',
+                'hidden sm:inline-flex items-center gap-0.5 text-[9px] font-num font-black px-1 py-0.5 rounded-[2px] border tabular-nums',
                 isSelectedActor
                   ? 'bg-[#173A3D] border-[#6CE0D4] text-[#E6FFFC]'
                   : 'bg-black/75 border-white/15 text-[#E8DFCE]',
@@ -1388,9 +1447,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
 
         {/* Circular dark emblem artwork window (matches CharacterCustomizeScreen) */}
-        <div className="flex-1 min-h-0 my-[3px] flex items-center justify-center relative overflow-hidden">
+        <div className="flex-1 min-h-0 my-[3px] landscape-sm:my-[1px] flex items-center justify-center relative overflow-hidden">
           <div
-            className="w-[74%] aspect-square rounded-full border flex items-center justify-center bg-black/45"
+            className="w-[74%] landscape-sm:w-[58%] aspect-square rounded-full border flex items-center justify-center bg-black/45"
             style={{
               backgroundColor: `${col.softHex}26`,
               borderColor: isSelectedActor ? '#6CE0D4' : `${glow.border}99`,
@@ -1438,20 +1497,21 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         >
           <div
             className={[
-              'text-[11px] font-black truncate leading-none text-center drop-shadow-[0_1px_2px_rgba(0,0,0,1)]',
+              'text-[9px] sm:text-[11px] font-black truncate leading-none text-center drop-shadow-[0_1px_2px_rgba(0,0,0,1)]',
               isSelectedActor ? 'text-[#FFE88A]' : 'text-[#FFF5DD]',
             ].join(' ')}
           >
             {unit.config.name}
           </div>
-          <div className="flex items-center justify-between font-num text-[9px] font-black leading-none">
-            <span className="inline-flex items-center gap-0.5 text-[#FF9E92]">
-              <Swords className="w-2.5 h-2.5" />
+          <div className="flex items-center justify-between font-num text-[8px] sm:text-[9px] font-black leading-none gap-0.5">
+            <span className="inline-flex items-center gap-0.5 text-[#FF9E92] shrink-0">
+              <Swords className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
               {unit.atk + unit.atkBuff}
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[#F4EFE4] tabular-nums">
-              <Heart className="w-2.5 h-2.5 text-[#FF7868]" />
-              {unit.hp}/{unit.maxHp}
+            <span className="inline-flex items-center gap-0.5 text-[#F4EFE4] tabular-nums truncate">
+              <Heart className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-[#FF7868] shrink-0" />
+              <span className="sm:hidden">{unit.hp}</span>
+              <span className="hidden sm:inline">{unit.hp}/{unit.maxHp}</span>
             </span>
           </div>
           <div className="h-[5px] rounded-full bg-black/75 border border-white/10 overflow-hidden">
@@ -1490,9 +1550,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
   return (
     <div className="fixed inset-0 z-50 table-surface text-[#F4F1EA] flex flex-col overflow-hidden select-none">
       {/* ===== TOP BAR ===== */}
-      <header className="px-3 sm:px-6 pt-2.5 sm:pt-3 pb-1 flex items-start justify-between gap-2 shrink-0">
+      <header className="pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-sm:pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 landscape-sm:pb-0.5 flex items-start landscape-sm:items-center justify-between gap-2 shrink-0">
         {/* Far-Left: Menu button + Enemy Deck Stack + Enemy HP Pill */}
-        <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0">
+        <div className="flex items-start landscape-sm:items-center gap-2 sm:gap-3.5 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -1500,15 +1560,15 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
               setConfirmRetire(false);
               setShowMenu(true);
             }}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#161A16]/90 hover:bg-[#232922] text-[#F2D7A0] flex items-center justify-center cursor-pointer shrink-0 shadow"
+            className="w-11 h-11 landscape-sm:w-9 landscape-sm:h-9 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#161A16]/90 hover:bg-[#232922] text-[#F2D7A0] flex items-center justify-center cursor-pointer shrink-0 shadow"
             title="メニュー"
             aria-label="メニュー"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4" />
           </button>
 
           {/* Enemy deck stack */}
-          <div className="hidden sm:flex flex-col items-center shrink-0">
+          <div className="hidden sm:flex landscape-sm:hidden flex-col items-center shrink-0">
             <span className="text-[10px] font-bold text-[#DCD5C4] mb-1 whitespace-nowrap">
               相手山札計 {enemyStats.deck}
             </span>
@@ -1520,20 +1580,20 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           </div>
 
           {/* Enemy status pill */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-[#8E744C]/80 bg-[#1B1813]/88 shadow mt-1 sm:mt-4">
-            <div className="w-7 h-7 rounded-[6px] bg-[#4A1C18] border border-[#B85848]/70 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-2 px-3 landscape-sm:px-2.5 py-1.5 landscape-sm:py-1 rounded-[10px] border border-[#8E744C]/80 bg-[#1B1813]/88 shadow mt-1 sm:mt-4 landscape-sm:mt-0">
+            <div className="w-7 h-7 landscape-sm:w-6 landscape-sm:h-6 rounded-[6px] bg-[#4A1C18] border border-[#B85848]/70 flex items-center justify-center shrink-0">
               <CardPictogram
                 id={mode.icon}
                 color="#F2CFC6"
                 accent="#4A1C18"
-                className="w-5 h-5"
+                className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4"
               />
             </div>
-            <div className="leading-tight">
+            <div className="leading-tight landscape-sm:flex landscape-sm:items-center landscape-sm:gap-2">
               <div className="text-[10px] font-bold text-[#D9CEB8] whitespace-nowrap">
                 {mode.name}
               </div>
-              <div className="font-num text-[14px] sm:text-[16px] font-black text-white flex items-center gap-1 tabular-nums">
+              <div className="font-num text-[14px] sm:text-[16px] landscape-sm:text-[13px] font-black text-white flex items-center gap-1 tabular-nums">
                 <Heart className="w-3.5 h-3.5 text-[#E85D4A] fill-[#E85D4A]" />
                 {enemyTotalHp}
                 <span className="text-[11px] text-[#B8AE9A]">/{enemyTotalMaxHp}</span>
@@ -1543,7 +1603,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
 
         {/* Top-Center: Enemy Hand Backs + Enemy AP */}
-        <div className="hidden md:flex flex-col items-center shrink-0 pt-1">
+        <div className="hidden md:flex landscape-sm:hidden flex-col items-center shrink-0 pt-1">
           <div className="flex items-center justify-center h-[52px]">
             {Array.from({ length: Math.min(enemyStats.hand, 6) }).map((_, i) => (
               <div
@@ -1559,9 +1619,20 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           </span>
         </div>
 
+        {/* Compact landscape enemy resource summary */}
+        <div className="hidden landscape-sm:flex items-center gap-2 font-num text-[10px] font-bold text-[#DCD5C4] tabular-nums">
+          <span>相手AP {enemyApDisplay}/{enemyTurnApCap}</span>
+          <span className="opacity-50">·</span>
+          <span>手札 {enemyStats.hand}</span>
+          <span className="opacity-50">·</span>
+          <span>山札 {enemyStats.deck}</span>
+          <span className="opacity-50">·</span>
+          <span>捨 {enemyStats.discard}</span>
+        </div>
+
         {/* Far-Right: Enemy Discard Pile + Battle Log Button */}
-        <div className="flex items-start gap-2.5 sm:gap-3.5 shrink-0">
-          <div className="hidden sm:flex flex-col items-center shrink-0">
+        <div className="flex items-start landscape-sm:items-center gap-2.5 sm:gap-3.5 shrink-0">
+          <div className="hidden sm:flex landscape-sm:hidden flex-col items-center shrink-0">
             <span className="text-[10px] font-bold text-[#DCD5C4] mb-1 whitespace-nowrap">
               相手捨て札 {enemyStats.discard}
             </span>
@@ -1577,22 +1648,22 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
               sound.select();
               setShowLog((v) => !v);
             }}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#161A16]/90 hover:bg-[#232922] text-[#F2D7A0] flex items-center justify-center cursor-pointer shrink-0 shadow"
+            className="w-11 h-11 landscape-sm:w-9 landscape-sm:h-9 rounded-[8px] border-[1.5px] border-[#C9A86A] bg-[#161A16]/90 hover:bg-[#232922] text-[#F2D7A0] flex items-center justify-center cursor-pointer shrink-0 shadow"
             title="バトルログ"
             aria-label="バトルログ"
           >
-            <ScrollText className="w-5 h-5" />
+            <ScrollText className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4" />
           </button>
         </div>
       </header>
 
       {/* ===== CENTER TABLETOP ARENA (5 Enemy Slots / Divider + Turn Pill / 5 Ally Slots) ===== */}
-      <main className="flex-1 min-h-0 flex flex-col justify-center gap-2.5 sm:gap-3.5 px-3 sm:px-8 py-1">
+      <main className="flex-1 min-h-0 flex flex-col justify-center gap-2 sm:gap-3.5 landscape-sm:gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] py-1 landscape-sm:py-0.5">
         {/* Enemy 5 Slots */}
         <div
           data-drop-zone="enemy"
           className={[
-            'flex-1 min-h-[120px] max-h-[210px] flex items-center justify-center gap-2 sm:gap-4 rounded-[16px] transition-colors px-2 py-1',
+            'flex-1 min-h-[108px] landscape-sm:min-h-[76px] max-h-[210px] flex items-center justify-center gap-1 sm:gap-2.5 md:gap-4 landscape-sm:gap-2.5 rounded-[12px] sm:rounded-[16px] transition-colors px-1 sm:px-2 py-1 landscape-sm:py-0.5',
             isDraggingActive && dragTargetMode === 'enemy_single'
               ? 'bg-[#C2412D]/10 ring-1 ring-dashed ring-[#F6C85F]/55'
               : '',
@@ -1601,29 +1672,31 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           {Array.from({ length: 5 }).map((_, i) => renderFieldSlot(enemies[i], i, 'enemy'))}
         </div>
 
-        {/* Center Horizontal Divider + Right Turn Pill */}
-        <div className="relative h-[26px] shrink-0 flex items-center">
-          <div className="w-full h-[1px] bg-[#6F7356]/45" />
-          {isDraggingActive ? (
-            <div className="absolute left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full border border-[#52DFCE] bg-[#0D2120]/95 text-[11px] font-black text-[#A8FBF0] whitespace-nowrap shadow">
-              {dragTargetMode === 'enemy_single'
-                ? '相手のカードにドロップして使用'
-                : dragTargetMode === 'ally_aoe'
-                ? '味方エリアにドロップして全体に発動'
-                : dragTargetMode === 'self'
-                ? '味方エリアにドロップして自身に盾を付与'
-                : '味方エリアにドロップしてHP割合最低の味方を回復'}
-            </div>
-          ) : (
-            actionBanner && (
-              <div className="absolute left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full border border-[#C9A86A]/75 bg-[#121916]/92 text-[11px] font-black text-[#FFE8A6] whitespace-nowrap shadow">
-                {actionBanner}
+        {/* Center Horizontal Divider + Non-overlapping Banner & Turn Pill */}
+        <div className="relative min-h-[26px] landscape-sm:min-h-[20px] shrink-0 flex items-center justify-between gap-2">
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-[#6F7356]/45" />
+          <div className="relative z-10 min-w-0 flex-1 flex items-center justify-start sm:justify-center">
+            {isDraggingActive ? (
+              <div className="px-2.5 py-0.5 rounded-full border border-[#52DFCE] bg-[#0D2120]/95 text-[10px] sm:text-[11px] font-black text-[#A8FBF0] truncate max-w-full shadow">
+                {dragTargetMode === 'enemy_single'
+                  ? '相手のカードにドロップ'
+                  : dragTargetMode === 'ally_aoe'
+                  ? '味方エリアで全体発動'
+                  : dragTargetMode === 'self'
+                  ? '味方エリアで自身に盾'
+                  : '味方エリアで最低HP回復'}
               </div>
-            )
-          )}
+            ) : (
+              actionBanner && (
+                <div className="px-2.5 py-0.5 rounded-full border border-[#C9A86A]/75 bg-[#121916]/92 text-[10px] sm:text-[11px] font-black text-[#FFE8A6] truncate max-w-full shadow">
+                  {actionBanner}
+                </div>
+              )
+            )}
+          </div>
           <div
             className={[
-              'absolute right-0 px-3 py-1 rounded-full border-[1.5px] font-black text-[11px] tracking-wide whitespace-nowrap shadow',
+              'relative z-10 shrink-0 px-2.5 sm:px-3 py-1 landscape-sm:py-0.5 rounded-full border-[1.5px] font-black text-[10px] sm:text-[11px] tracking-wide whitespace-nowrap shadow',
               phase === 'player'
                 ? 'border-[#C9A86A] bg-[#1F1C14]/95 text-[#FFE08A]'
                 : phase === 'enemy'
@@ -1632,12 +1705,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
             ].join(' ')}
           >
             {phase === 'player'
-              ? `あなた · ターン ${turn}`
+              ? `あなた · T${turn}`
               : phase === 'enemy'
-              ? `相手 · ターン ${turn}`
+              ? `相手 · T${turn}`
               : phase === 'victory'
-              ? `勝利 · ターン ${turn}`
-              : `敗北 · ターン ${turn}`}
+              ? `勝利 · T${turn}`
+              : `敗北 · T${turn}`}
           </div>
         </div>
 
@@ -1645,7 +1718,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         <div
           data-drop-zone="ally"
           className={[
-            'relative flex-1 min-h-[120px] max-h-[210px] flex items-center justify-center gap-2 sm:gap-4 rounded-[16px] transition-colors px-2 py-1',
+            'relative flex-1 min-h-[108px] landscape-sm:min-h-[76px] max-h-[210px] flex items-center justify-center gap-1 sm:gap-2.5 md:gap-4 landscape-sm:gap-2.5 rounded-[12px] sm:rounded-[16px] transition-colors px-1 sm:px-2 py-1 landscape-sm:py-0.5',
             isDraggingActive &&
             (dragTargetMode === 'ally_aoe' || dragTargetMode === 'ally_lowest' || dragTargetMode === 'self')
               ? dragState?.hoverZone === 'ally'
@@ -1664,9 +1737,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       </main>
 
       {/* ===== LOWER ACTION STRIP ===== */}
-      <div className="border-t border-[#6F7356]/40 px-3 sm:px-6 pt-2 pb-1 flex items-center justify-between gap-2 shrink-0">
+      <div className="border-t border-[#6F7356]/40 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-2 landscape-sm:pt-1 pb-1 landscape-sm:pb-0.5 flex items-center justify-between gap-2 shrink-0">
         {/* Left: Selected character & hand hint */}
-        <div className="hidden md:flex items-center gap-2 min-w-[240px] text-[11px] font-bold text-[#CFC8B6] truncate">
+        <div className="hidden lg:flex items-center gap-2 min-w-[240px] text-[11px] font-bold text-[#CFC8B6] truncate">
           <Sparkles className="w-3.5 h-3.5 text-[#E0BA74] shrink-0" />
           <span className="truncate">
             {activeActor
@@ -1676,42 +1749,42 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
 
         {/* Center AP + Player HP Pill */}
-        <div className="flex items-center gap-3 sm:gap-4 mx-auto">
+        <div className="flex items-center gap-2.5 sm:gap-4 mx-auto">
           <div className="flex items-center gap-1.5 leading-tight">
             <span className="text-[10px] font-bold text-[#CFC8B6]">AP</span>
-            <span className="font-num text-[18px] sm:text-[20px] font-black text-white tabular-nums">
+            <span className="font-num text-[18px] sm:text-[20px] landscape-sm:text-[16px] font-black text-white tabular-nums">
               {ap}
               <span className="text-[12px] text-[#9FA9A3]">/{MAX_AP}</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-[#C9A86A]/85 bg-[#1B1813]/90 shadow">
-            <div className="w-7 h-7 rounded-[6px] bg-[#2C2418] border border-[#C9A86A]/65 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 landscape-sm:py-0.5 rounded-[10px] border border-[#C9A86A]/85 bg-[#1B1813]/90 shadow">
+            <div className="w-6 h-6 sm:w-7 sm:h-7 landscape-sm:w-5 landscape-sm:h-5 rounded-[6px] bg-[#2C2418] border border-[#C9A86A]/65 flex items-center justify-center shrink-0">
               <CardPictogram
                 id={activeActor?.config.icon ?? 'mon_wolf'}
                 color="#FFE08A"
                 accent="#2C2418"
-                className="w-5 h-5"
+                className="w-4 h-4 sm:w-5 sm:h-5 landscape-sm:w-3.5 landscape-sm:h-3.5"
               />
             </div>
-            <div className="font-num text-[15px] sm:text-[17px] font-black text-white flex items-center gap-1 tabular-nums">
-              <Heart className="w-4 h-4 text-[#E0B04E] fill-[#E0B04E]" />
+            <div className="font-num text-[14px] sm:text-[17px] landscape-sm:text-[13px] font-black text-white flex items-center gap-1 tabular-nums">
+              <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E0B04E] fill-[#E0B04E]" />
               {playerTotalHp}
-              <span className="text-[11px] text-[#B8AE9A]">/{playerTotalMaxHp}</span>
+              <span className="hidden sm:inline text-[11px] text-[#B8AE9A]">/{playerTotalMaxHp}</span>
             </div>
           </div>
         </div>
 
         {/* Right: Selected Unit Deck/Discard count + End Turn button */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5 justify-end min-w-0 md:min-w-[260px]">
-          <span className="hidden sm:inline font-num text-[11px] font-bold text-[#DCD5C4] whitespace-nowrap tabular-nums">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 justify-end min-w-0 lg:min-w-[260px]">
+          <span className="hidden sm:inline font-num text-[11px] landscape-sm:text-[10px] font-bold text-[#DCD5C4] whitespace-nowrap tabular-nums">
             {activeActor ? `${activeActor.config.name}: ` : ''}山札 {activeDeckCount} · 捨て札 {activeDiscardCount}
           </span>
           <button
             type="button"
             disabled={phase !== 'player' || isMenuOpen}
             onClick={handleEndTurn}
-            className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-[8px] border border-[#D4B172] bg-[#F4F1EA] hover:bg-white disabled:opacity-45 text-[#1A2124] font-black text-[12px] sm:text-[13px] shadow cursor-pointer whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[42px] landscape-sm:min-h-[34px] px-3.5 sm:px-5 landscape-sm:px-3.5 py-2 landscape-sm:py-1 rounded-[8px] border border-[#D4B172] bg-[#F4F1EA] hover:bg-white disabled:opacity-45 text-[#1A2124] font-black text-[12px] sm:text-[13px] landscape-sm:text-[11px] shadow cursor-pointer whitespace-nowrap transition-colors"
           >
             <span>{phase === 'enemy' ? '相手行動中…' : 'ターン終了'}</span>
             {phase === 'player' && <ArrowRight className="w-3.5 h-3.5" />}
@@ -1720,9 +1793,9 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       </div>
 
       {/* ===== BOTTOM HAND ZONE (Selected Character's Own Discard / Fan Hand / Deck) ===== */}
-      <footer className="relative z-20 px-3 sm:px-6 pt-2 pb-3 sm:pb-3.5 flex items-end justify-between gap-2 sm:gap-4 shrink-0 h-[156px] sm:h-[176px] overflow-visible">
+      <footer className="relative z-20 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-1.5 landscape-sm:pt-0.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] landscape-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-end justify-between gap-2 sm:gap-4 shrink-0 h-[146px] sm:h-[176px] landscape-sm:h-[88px] overflow-visible">
         {/* Far-Left: Selected Character Discard Pile */}
-        <div className="hidden sm:flex flex-col items-center shrink-0">
+        <div className="hidden sm:flex landscape-sm:hidden flex-col items-center shrink-0">
           <div className="w-[68px] h-[94px] rounded-[9px] border border-dashed border-[#6D7356]/75 bg-[#0F1714]/45 flex flex-col items-center justify-center text-[#CFC8B6]">
             <span className="text-[10px] font-bold opacity-80">捨て札</span>
             <span className="font-num text-[18px] font-black leading-tight">{activeDiscardCount}</span>
@@ -1733,15 +1806,20 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
 
         {/* Center: Selected Character's Gentle Fan-Shaped Hand of Parchment Skill Cards */}
-        <div className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 overflow-visible">
-          <div className="text-[10px] font-bold text-[#C9C2B0]/90 leading-none truncate max-w-full">
-            {activeActor
-              ? `${activeActor.config.name}の手札（${activeHand.length}/${MAX_HAND_PER_UNIT} · 8枚未満 · コスト順） · ドラッグで使用 / タップ・0.5秒ホバーで詳細`
-              : '味方キャラクターを選択してください'}
+        <div className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1 landscape-sm:gap-0 overflow-visible">
+          <div className="landscape-sm:hidden text-[10px] font-bold text-[#C9C2B0]/90 leading-none truncate max-w-full px-1">
+            {activeActor ? (
+              <>
+                <span className="sm:hidden">{activeActor.config.name}（{activeHand.length}/{MAX_HAND_PER_UNIT}）· ドラッグ使用 / タップ詳細</span>
+                <span className="hidden sm:inline">{activeActor.config.name}の手札（{activeHand.length}/${MAX_HAND_PER_UNIT} · コスト順） · ドラッグで使用 / タップ・0.5秒ホバーで詳細</span>
+              </>
+            ) : (
+              '味方キャラクターを選択してください'
+            )}
           </div>
-          <div className="w-full flex-1 min-h-0 flex items-end justify-center overflow-visible pb-1 px-1">
+          <div className="w-full flex-1 min-h-0 flex items-end justify-center overflow-visible pb-1 landscape-sm:pb-0.5 px-1">
             {activeHand.length === 0 ? (
-              <div className="h-[112px] flex items-center justify-center px-6 rounded-[10px] border border-dashed border-[#6D7356]/60 bg-[#0F1714]/35 text-[12px] font-bold text-[#CFC8B6] text-center">
+              <div className="h-[104px] sm:h-[112px] landscape-sm:h-[68px] flex items-center justify-center px-4 sm:px-6 rounded-[10px] border border-dashed border-[#6D7356]/60 bg-[#0F1714]/35 text-[11px] sm:text-[12px] font-bold text-[#CFC8B6] text-center">
                 {activeActor
                   ? `${activeActor.config.name}の手札がありません。別の味方を選ぶか「ターン終了」で引きます。`
                   : '手札がありません。'}
@@ -1757,20 +1835,22 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
 
                 const count = activeHand.length;
                 const offset = idx - (count - 1) / 2;
-                const anglePerCard = count <= 1 ? 0 : Math.min(4.2, 22 / (count - 1));
+                const anglePerCard = count <= 1 ? 0 : Math.min(4.0, 20 / (count - 1));
                 const rotateDeg = offset * anglePerCard;
-                const arcY = offset * offset * (count >= 6 ? 2.4 : 3.2);
+                const arcY = offset * offset * (count >= 6 ? 2.2 : 3.0);
 
                 const overlapClass =
                   idx === 0
                     ? ''
-                    : count >= 6
-                    ? '-ml-11 sm:-ml-6'
+                    : count >= 7
+                    ? '-ml-9 sm:-ml-6'
+                    : count === 6
+                    ? '-ml-8 sm:-ml-5'
                     : count === 5
-                    ? '-ml-8 sm:-ml-3.5'
+                    ? '-ml-6 sm:-ml-3'
                     : count === 4
-                    ? '-ml-4 sm:-ml-1.5'
-                    : 'ml-1.5 sm:ml-2.5';
+                    ? '-ml-3 sm:-ml-1'
+                    : 'ml-1 sm:ml-2.5';
 
                 const wrapperTransform = `translateY(${arcY}px) rotate(${rotateDeg}deg)`;
                 const cardTransform = isBeingDragged
@@ -1798,7 +1878,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                       if (dragRef.current?.active) return;
                       setHoveredHandUid(hc.uid);
                       const targetBtn = e.currentTarget.querySelector('button') as HTMLElement | null;
-                      cardDetail.startHoverTimer(card, targetBtn ?? e.currentTarget, hc.uid);
+                      cardDetail.startHoverTimer(
+                        card,
+                        targetBtn ?? e.currentTarget,
+                        hc.uid,
+                        activeActorStats,
+                      );
                     }}
                     onMouseLeave={() => {
                       setHoveredHandUid((curr) => (curr === hc.uid ? null : curr));
@@ -1829,7 +1914,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                         dragAffordWarnedRef.current = false;
                         if (phase !== 'player') {
                           // Still allow tap-to-inspect during enemy turn
-                          cardDetail.showPinned(card, e.currentTarget, hc.uid);
+                          cardDetail.showPinned(
+                            card,
+                            e.currentTarget,
+                            hc.uid,
+                            activeActorStats,
+                          );
                           return;
                         }
                         const nextDrag: CardDragState = {
@@ -1848,7 +1938,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                       }}
                       aria-disabled={!affordable}
                       className={[
-                        'group w-[88px] sm:w-[110px] h-[116px] sm:h-[128px] shrink-0 rounded-[4px] border-[2px] p-[5px] flex flex-col justify-between text-left transition-all duration-150 ease-out overflow-hidden select-none',
+                        'group w-[78px] sm:w-[106px] md:w-[112px] landscape-sm:w-[96px] h-[110px] sm:h-[128px] landscape-sm:h-[78px] shrink-0 rounded-[4px] border-[2px] p-[4px] sm:p-[5px] landscape-sm:p-[3px] flex flex-col justify-between text-left transition-all duration-150 ease-out overflow-hidden select-none',
                         isBeingDragged ? 'opacity-30' : '',
                         affordable
                           ? 'hover:brightness-115 cursor-grab active:cursor-grabbing'
@@ -1879,7 +1969,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                       {/* Center Circular Emblem Window */}
                       <div className="flex-1 min-h-0 flex items-center justify-center pointer-events-none">
                         <div
-                          className="w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] rounded-full border flex items-center justify-center bg-black/45 group-hover:scale-105 transition-transform"
+                          className="w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] landscape-sm:w-[24px] landscape-sm:h-[24px] rounded-full border flex items-center justify-center bg-black/45 group-hover:scale-105 transition-transform"
                           style={{ borderColor: `${meta.border}99` }}
                         >
                           <CardPictogram
@@ -1892,11 +1982,11 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                       </div>
 
                       {/* Title & Short Value Footer */}
-                      <div className="border-t border-white/10 pt-[3px] text-center space-y-[2px] pointer-events-none">
-                        <div className="text-[9.5px] sm:text-[10.5px] font-black text-[#FFF5DD] truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                      <div className="border-t border-white/10 pt-[3px] landscape-sm:pt-[1px] text-center space-y-[2px] landscape-sm:space-y-0 pointer-events-none">
+                        <div className="text-[9.5px] sm:text-[10.5px] landscape-sm:text-[9px] font-black text-[#FFF5DD] truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
                           {card.name}
                         </div>
-                        <div className="flex items-center justify-center gap-0.5 font-num text-[8.5px] sm:text-[9px] font-black text-[#FFE08A] leading-none tabular-nums">
+                        <div className="flex items-center justify-center gap-0.5 font-num text-[8.5px] sm:text-[9px] landscape-sm:text-[8px] font-black text-[#FFE08A] leading-none tabular-nums">
                           {card.role === 'defender' ? (
                             <Shield className="w-2.5 h-2.5 shrink-0" style={{ color: meta.text }} />
                           ) : card.role === 'supporter' && card.id !== 'sc_cheer' ? (
@@ -1904,7 +1994,21 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                           ) : (
                             <Swords className="w-2.5 h-2.5 shrink-0" style={{ color: meta.text }} />
                           )}
-                          <span className="truncate">{getCardDisplayRange(card).shortLabel}</span>
+                          <span className="truncate">
+                            {(() => {
+                              const disp = getCardDisplayRange(card, activeActorStats);
+                              return (
+                                <>
+                                  {disp.baseShort}
+                                  {disp.actualShort !== null && (
+                                    <span className="text-[#7CF0E6] ml-[1px]">
+                                      ({disp.actualShort})
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </span>
                         </div>
                       </div>
                     </button>
@@ -1916,7 +2020,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         </div>
 
         {/* Far-Right: Selected Character Deck Pile */}
-        <div className="hidden sm:flex flex-col items-center shrink-0">
+        <div className="hidden sm:flex landscape-sm:hidden flex-col items-center shrink-0">
           <div className="relative w-[68px] h-[94px] rounded-[9px] border-[2px] border-[#C9A86A] bg-gradient-to-b from-[#3A281A] to-[#1E140C] flex flex-col items-center justify-center gap-1 shadow-[4px_4px_0_rgba(20,14,10,0.92)]">
             <div className="w-7 h-7 rotate-45 border border-[#C9A86A]/85 flex items-center justify-center">
               <div className="w-2.5 h-2.5 bg-[#C9A86A]/70" />
@@ -2030,7 +2134,31 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                   {card.name}
                 </div>
                 <div className="font-num text-[9px] font-black text-[#FFE08A] leading-none tabular-nums">
-                  {getCardDisplayRange(card).shortLabel}
+                  {(() => {
+                    const hoveredEnemy =
+                      dragTargetMode === 'enemy_single' && dragState.hoverUnitUid
+                        ? enemies.find((u) => u.uid === dragState.hoverUnitUid)
+                        : undefined;
+                    const dragTargetStats: CardTargetStats | undefined = hoveredEnemy
+                      ? {
+                          def: hoveredEnemy.def,
+                          resolveActive:
+                            hoveredEnemy.config.skillId === 'stone_resolve' &&
+                            hoveredEnemy.hp <= hoveredEnemy.maxHp * 0.5,
+                        }
+                      : undefined;
+                    const disp = getCardDisplayRange(card, activeActorStats, dragTargetStats);
+                    return (
+                      <>
+                        {disp.baseShort}
+                        {disp.actualShort !== null && (
+                          <span className="text-[#7CF0E6] ml-[1px]">
+                            ({disp.actualShort})
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

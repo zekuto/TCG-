@@ -108,7 +108,7 @@ const RewardShardBadge: React.FC<{
 
   return (
     <div title={tooltip} className="flex flex-col items-center gap-1 select-none">
-      <div className="relative flex flex-col items-center justify-center w-[48px] h-[52px] md:w-[3.7cqw] md:h-[4.0cqw]">
+      <div className="relative flex flex-col items-center justify-center w-[48px] h-[52px] lg:w-[3.7cqw] lg:h-[4.0cqw]">
         <svg viewBox="0 0 64 68" className="w-full h-full drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]" aria-hidden="true">
           {/* Stepped octagonal medallion housing */}
           <polygon
@@ -138,7 +138,7 @@ const RewardShardBadge: React.FC<{
           <line x1="32" y1="14" x2="32" y2="48" stroke={palette.gemLight} strokeWidth="1" strokeOpacity="0.6" />
         </svg>
         <span
-          className="font-num absolute bottom-[-1px] md:bottom-[-0.15cqh] text-[13px] md:text-[1.02cqw] font-black leading-none text-[#F7F1E2] tabular-nums"
+          className="font-num absolute bottom-[-1px] lg:bottom-[-0.15cqh] text-[13px] lg:text-[1.02cqw] font-black leading-none text-[#F7F1E2] tabular-nums"
           style={{
             textShadow:
               '-1.5px -1.5px 0 #0A0705, 1.5px -1.5px 0 #0A0705, -1.5px 1.5px 0 #0A0705, 1.5px 1.5px 0 #0A0705, 0 2px 5px rgba(0,0,0,0.95)',
@@ -147,7 +147,7 @@ const RewardShardBadge: React.FC<{
           +{count}
         </span>
       </div>
-      <span className="text-[9.5px] md:text-[0.68cqw] font-bold text-[#D9C7A3] leading-none whitespace-nowrap">
+      <span className="text-[9.5px] lg:text-[0.68cqw] font-bold text-[#D9C7A3] leading-none whitespace-nowrap">
         {shortLabel}
       </span>
     </div>
@@ -186,7 +186,7 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
   }, [startPct, targetPct]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none bg-[#050404] text-[#F2E9CE] flex items-center justify-center">
+    <div className="relative h-dvh w-full overflow-hidden select-none bg-[#050404] text-[#F2E9CE] flex items-center justify-center">
       {/* Pitch-black outer fill transitioning into dark bronze-steel console */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -196,9 +196,9 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
         }}
       />
 
-      <div className="console-stage relative flex flex-col md:block overflow-hidden">
+      <div className="console-stage relative flex flex-col lg:block overflow-hidden">
         {/* Subtle vintage machine control rack details behind right panels */}
-        <div className="hidden md:block pointer-events-none absolute right-0 top-0 bottom-0 w-[52%] opacity-28 overflow-hidden">
+        <div className="hidden lg:block pointer-events-none absolute right-0 top-0 bottom-0 w-[52%] opacity-28 overflow-hidden">
           <div className="absolute left-[4%] right-[3%] top-[1.2%] h-[6.5%] border border-[#6E5132]/65 bg-[#120D09] flex items-center justify-between px-[1.5cqw]">
             <div className="flex items-center gap-[0.6cqw]">
               <div className="w-[1.2cqw] h-[1.2cqw] rounded-[2px] border border-[#9E4538] bg-[#4A1713]" />
@@ -234,9 +234,9 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
         </div>
 
         {/* ===== DESKTOP 16:9 STAGE ===== */}
-        <div className="relative z-10 w-full h-full grid grid-cols-1 md:grid-cols-[49.5%_50.5%] overflow-y-auto md:overflow-hidden">
+        <div className="relative z-10 w-full h-full grid grid-cols-1 landscape-sm:grid-cols-[44%_56%] lg:grid-cols-[49.5%_50.5%] overflow-y-auto landscape-sm:overflow-hidden lg:overflow-hidden">
           {/* ===== LEFT SIDE: Dynamic Battle Artwork + Golden VICTORY Watermark + Bottom Quote ===== */}
-          <section className="relative min-h-[290px] md:min-h-0 h-full overflow-hidden flex flex-col justify-end p-4 md:p-0 bg-[#050609]">
+          <section className="relative min-h-[290px] sm:min-h-[360px] landscape-sm:min-h-0 lg:min-h-0 h-full overflow-hidden flex flex-col justify-end p-4 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] landscape-sm:p-3 landscape-sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:p-0 bg-[#050609]">
             <svg
               viewBox="0 0 640 720"
               preserveAspectRatio="xMidYMid slice"
@@ -317,10 +317,10 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
             />
 
             {/* Featured Victorious Character Emblem */}
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-[12%] md:pb-[10%]">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-[12%] landscape-sm:pb-[8%] lg:pb-[10%]">
               <div className="relative flex flex-col items-center">
                 <div
-                  className="w-[144px] h-[144px] md:w-[15.2cqw] md:h-[15.2cqw] rounded-full border-[2.5px] flex items-center justify-center shadow-[0_0_54px_rgba(248,200,82,0.3),inset_0_0_26px_rgba(0,0,0,0.84)]"
+                  className="w-[144px] h-[144px] sm:w-[172px] sm:h-[172px] landscape-sm:w-[116px] landscape-sm:h-[116px] lg:w-[15.2cqw] lg:h-[15.2cqw] rounded-full border-[2.5px] flex items-center justify-center shadow-[0_0_54px_rgba(248,200,82,0.3),inset_0_0_26px_rgba(0,0,0,0.84)]"
                   style={{
                     borderColor: 'rgba(255, 224, 138, 0.78)',
                     background: `radial-gradient(circle at 50% 34%, ${col.softHex}66 0%, #241D14 66%, #0B0907 100%)`,
@@ -333,11 +333,11 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
                     className="w-[68%] h-[68%] drop-shadow-[0_6px_16px_rgba(0,0,0,0.9)]"
                   />
                 </div>
-                <div className="mt-2.5 flex items-center gap-2 px-3 py-0.5 rounded-[2px] border border-[#E8C478]/35 bg-black/58">
-                  <span className="text-[10px] md:text-[0.7cqw] font-bold text-[#E8CF96]">
+                <div className="mt-2.5 landscape-sm:mt-1.5 flex items-center gap-2 px-3 py-0.5 rounded-[2px] border border-[#E8C478]/35 bg-black/58">
+                  <span className="text-[10px] lg:text-[0.7cqw] font-bold text-[#E8CF96]">
                     {roleMeta.label}
                   </span>
-                  <span className="text-[12px] md:text-[0.88cqw] font-black text-[#FAF3E2] tracking-wider">
+                  <span className="text-[12px] landscape-sm:text-[11px] lg:text-[0.88cqw] font-black text-[#FAF3E2] tracking-wider">
                     {char.name}
                   </span>
                 </div>
@@ -347,10 +347,10 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
             {/* Translucent Overlapping Golden VICTORY Stamp Watermark (bottom-right of artwork) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-[3%] bottom-[8%] md:bottom-[9%] z-10 opacity-45 rotate-[-10deg] select-none"
+              className="pointer-events-none absolute right-[3%] bottom-[8%] landscape-sm:bottom-[4%] lg:bottom-[9%] z-10 opacity-45 rotate-[-10deg] select-none"
             >
               <div
-                className="font-num font-black tracking-[0.05em] text-[52px] md:text-[5.2cqw] leading-none"
+                className="font-num font-black tracking-[0.05em] text-[52px] sm:text-[64px] landscape-sm:text-[40px] lg:text-[5.2cqw] leading-none"
                 style={{
                   color: '#E5A81C',
                   textShadow:
@@ -364,18 +364,18 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
           </section>
 
           {/* ===== RIGHT SIDE: Two Stacked Antique-Bronze Panels ===== */}
-          <section className="relative h-full flex flex-col justify-center gap-3 md:gap-[2.4cqh] p-4 md:p-0 md:pr-[2.2%] md:pl-[1.2%] md:pt-[8.8%] md:pb-[10.4%]">
+          <section className="relative h-full flex flex-col justify-center gap-3 landscape-sm:gap-2 lg:gap-[2.4cqh] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] landscape-sm:pt-[max(0.5rem,env(safe-area-inset-top))] landscape-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] landscape-sm:pl-2 landscape-sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:p-0 lg:pr-[2.2%] lg:pl-[1.2%] lg:pt-[8.8%] lg:pb-[10.4%]">
             {/* Upper Panel: 戦闘勝利 + LV / EXP Progress Bar */}
             <BronzeFramePanel
-              className="w-full md:h-[31.5%] shrink-0"
-              innerClassName="min-h-[112px] md:min-h-0 bg-gradient-to-r from-[#0F0A07] via-[#1C130C] to-[#281A10] flex flex-col justify-center gap-3 md:gap-[2.2cqh] px-6 py-4 md:px-[4.0cqw] md:py-[2.0cqh]"
+              className="w-full lg:h-[31.5%] shrink-0"
+              innerClassName="min-h-[112px] landscape-sm:min-h-0 lg:min-h-0 bg-gradient-to-r from-[#0F0A07] via-[#1C130C] to-[#281A10] flex flex-col justify-center gap-3 landscape-sm:gap-1.5 lg:gap-[2.2cqh] px-6 py-4 landscape-sm:px-4 landscape-sm:py-2.5 lg:px-[4.0cqw] lg:py-[2.0cqh]"
             >
               <div className="pointer-events-none absolute inset-x-[4%] bottom-[8px] h-[1px] bg-gradient-to-r from-transparent via-[#A8804C]/45 to-[#C99B58]/60" />
 
               {/* Title Row */}
               <div className="flex justify-end">
                 <h1
-                  className="text-[34px] md:text-[3.55cqw] font-black tracking-[0.06em] leading-none"
+                  className="text-[34px] sm:text-[42px] landscape-sm:text-[26px] lg:text-[3.55cqw] font-black tracking-[0.06em] leading-none"
                   style={{
                     color: '#F2BC3C',
                     textShadow:
@@ -387,36 +387,36 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
               </div>
 
               {/* Level & EXP Bar Row */}
-              <div className="flex items-end gap-4 md:gap-[1.6cqw] md:pl-[24%]">
+              <div className="flex items-end gap-4 landscape-sm:gap-3 lg:gap-[1.6cqw] lg:pl-[24%]">
                 <div className="flex items-baseline gap-2 shrink-0">
-                  <div className="font-num font-black text-[22px] md:text-[1.95cqw] leading-none tracking-[0.02em] text-[#F5E8C8] tabular-nums">
-                    <span className="text-[16px] md:text-[1.3cqw] mr-0.5 text-[#E5D3AC]">LV.</span>
+                  <div className="font-num font-black text-[22px] landscape-sm:text-[18px] lg:text-[1.95cqw] leading-none tracking-[0.02em] text-[#F5E8C8] tabular-nums">
+                    <span className="text-[16px] landscape-sm:text-[13px] lg:text-[1.3cqw] mr-0.5 text-[#E5D3AC]">LV.</span>
                     {info.level}
                   </div>
                   {info.leveledUp && (
-                    <span className="font-num text-[10px] md:text-[0.72cqw] font-black px-1.5 py-0.5 rounded-[2px] border border-[#FFE07A] bg-[#4A320C] text-[#FFE89C] leading-none tracking-wider">
+                    <span className="font-num text-[10px] lg:text-[0.72cqw] font-black px-1.5 py-0.5 rounded-[2px] border border-[#FFE07A] bg-[#4A320C] text-[#FFE89C] leading-none tracking-wider">
                       LEVEL UP!
                     </span>
                   )}
                 </div>
 
-                <div className="flex-1 min-w-0 space-y-1 md:space-y-[0.55cqh]">
+                <div className="flex-1 min-w-0 space-y-1 lg:space-y-[0.55cqh]">
                   <div className="flex items-baseline justify-between gap-2 font-num leading-none">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-[11px] md:text-[0.8cqw] font-bold text-[#C7B390]">
+                      <span className="text-[11px] lg:text-[0.8cqw] font-bold text-[#C7B390]">
                         EXP
                       </span>
-                      <span className="text-[15px] md:text-[1.2cqw] font-black text-[#F5BC38] tabular-nums">
+                      <span className="text-[15px] landscape-sm:text-[13px] lg:text-[1.2cqw] font-black text-[#F5BC38] tabular-nums">
                         +{info.expGain}
                       </span>
                     </div>
-                    <span className="text-[11px] md:text-[0.82cqw] font-bold text-[#F0E2C2] tabular-nums">
+                    <span className="text-[11px] lg:text-[0.82cqw] font-bold text-[#F0E2C2] tabular-nums">
                       {info.currentExp}/{info.nextLevelExp}
                     </span>
                   </div>
 
                   {/* Thin crimson-to-amber EXP progress bar */}
-                  <div className="h-[7px] md:h-[0.95cqh] w-full rounded-[1px] border border-[#7A5D3B]/85 bg-[#1B130D] overflow-hidden shadow-[inset_0_1px_4px_rgba(0,0,0,0.85)]">
+                  <div className="h-[7px] lg:h-[0.95cqh] w-full rounded-[1px] border border-[#7A5D3B]/85 bg-[#1B130D] overflow-hidden shadow-[inset_0_1px_4px_rgba(0,0,0,0.85)]">
                     <div
                       className="h-full bg-gradient-to-r from-[#6E1A11] via-[#BA351B] to-[#E85826] transition-[width] duration-700 ease-out"
                       style={{ width: `${barPct}%` }}
@@ -428,17 +428,17 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
 
             {/* Lower Panel: Clear Rewards (actual awarded shards) + 確認 Button */}
             <BronzeFramePanel
-              className="w-full flex-1 min-h-[210px] md:min-h-0"
-              innerClassName="bg-gradient-to-b from-[#201710] via-[#17110C] to-[#110C08] flex flex-col justify-end px-5 py-4 md:px-[2.4cqw] md:py-[3.2cqh]"
+              className="w-full flex-1 min-h-[210px] landscape-sm:min-h-0 lg:min-h-0"
+              innerClassName="bg-gradient-to-b from-[#201710] via-[#17110C] to-[#110C08] flex flex-col justify-end px-5 py-4 landscape-sm:px-3.5 landscape-sm:py-3 lg:px-[2.4cqw] lg:py-[3.2cqh]"
             >
               {/* Bottom Action & Rewards Row */}
-              <div className="flex flex-wrap md:flex-nowrap items-end justify-between gap-4 md:gap-[1.6cqw]">
+              <div className="flex flex-wrap landscape-sm:flex-nowrap lg:flex-nowrap items-end justify-between gap-4 landscape-sm:gap-2 lg:gap-[1.6cqw]">
                 {/* Left Group: クリア報酬 (3 actual shard rewards matching VendingScreen) */}
-                <div className="flex flex-col items-start gap-2 md:gap-[1.2cqh]">
-                  <span className="inline-block px-3 py-[3px] md:px-[0.95cqw] md:py-[0.45cqh] rounded-[2px] border border-[#9E7A4C]/90 bg-[#2A1F16] text-[11px] md:text-[0.86cqw] font-black text-[#E8CFA0] leading-none shadow-[inset_0_1px_0_rgba(255,228,152,0.16)]">
+                <div className="flex flex-col items-start gap-2 landscape-sm:gap-1.5 lg:gap-[1.2cqh]">
+                  <span className="inline-block px-3 py-[3px] lg:px-[0.95cqw] lg:py-[0.45cqh] rounded-[2px] border border-[#9E7A4C]/90 bg-[#2A1F16] text-[11px] landscape-sm:text-[10px] lg:text-[0.86cqw] font-black text-[#E8CFA0] leading-none shadow-[inset_0_1px_0_rgba(255,228,152,0.16)]">
                     クリア報酬（破片）
                   </span>
-                  <div className="flex items-start gap-3 md:gap-[1.0cqw]">
+                  <div className="flex items-start gap-3 landscape-sm:gap-2 lg:gap-[1.0cqw]">
                     <RewardShardBadge
                       variant="monster"
                       count={info.rewards.monsterShard}
@@ -470,10 +470,10 @@ export const VictoryResultScreen: React.FC<VictoryResultScreenProps> = ({
                     sound.select();
                     onConfirm();
                   }}
-                  className="ml-auto shrink-0 px-7 py-2.5 md:px-[2.45cqw] md:py-[1.65cqh] rounded-[3px] border-[2.5px] border-[#C9A060] hover:border-[#FFE498] bg-gradient-to-b from-[#2A2018] via-[#1C150F] to-[#110C08] hover:brightness-120 text-[#FAF0D6] text-[16px] md:text-[1.45cqw] font-black tracking-[0.08em] inline-flex items-center gap-2 md:gap-[0.5cqw] cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,228,152,0.22)] transition-all"
+                  className="ml-auto shrink-0 min-h-[48px] landscape-sm:min-h-[42px] px-7 py-2.5 landscape-sm:px-5 landscape-sm:py-1.5 lg:px-[2.45cqw] lg:py-[1.65cqh] rounded-[3px] border-[2.5px] border-[#C9A060] hover:border-[#FFE498] bg-gradient-to-b from-[#2A2018] via-[#1C150F] to-[#110C08] hover:brightness-120 text-[#FAF0D6] text-[16px] landscape-sm:text-[14px] lg:text-[1.45cqw] font-black tracking-[0.08em] inline-flex items-center gap-2 lg:gap-[0.5cqw] cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,228,152,0.22)] transition-all"
                 >
                   <Check
-                    className="w-5 h-5 md:w-[1.55cqw] md:h-[1.55cqw] text-[#F2E6CA]"
+                    className="w-5 h-5 landscape-sm:w-4 landscape-sm:h-4 lg:w-[1.55cqw] lg:h-[1.55cqw] text-[#F2E6CA]"
                     strokeWidth={3.2}
                   />
                   確認
