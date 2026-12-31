@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { Difficulty, MatchStats, TEMPO_LABEL, TempoMode } from '../game/types';
+import { Difficulty, MatchStats, TEMPO_LABEL, TempoMode, getLevelProgressFromStats } from '../game/types';
 import { sound } from '../game/sound';
 
 const PREFS_KEY = 'picto_duel_prefs_v1';
@@ -312,7 +312,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
   const totalMatches = stats.wins + stats.losses;
   const winRate = totalMatches > 0 ? Math.round((stats.wins / totalMatches) * 100) : 0;
-  const level = Math.min(99, 1 + Math.floor(stats.wins / 2));
+  const level = getLevelProgressFromStats(stats).level;
 
   const openPreferences = () => {
     playClick();

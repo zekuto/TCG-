@@ -15,14 +15,17 @@ const SEGMENT_COUNT = 16;
 
 interface LoadingScreenProps {
   durationMs?: number;
+  fadeOutToBlack?: boolean;
   onComplete: () => void;
 }
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   durationMs = 1800,
+  fadeOutToBlack = false,
   onComplete,
 }) => {
   const [filledSegments, setFilledSegments] = useState<number>(1);
+  const [fadingOut, setFadingOut] = useState<boolean>(false);
   const [tipIndex, setTipIndex] = useState<number>(() =>
     Math.floor(Math.random() * LOADING_TIPS.length),
   );
@@ -38,16 +41,30 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       setFilledSegments(nextCount);
     }, 45);
 
-    const doneId = window.setTimeout(() => {
-      setFilledSegments(SEGMENT_COUNT);
-      onComplete();
-    }, durationMs + 140);
+    let fadeStartId: number | undefined;
+    let doneId: number | undefined;
+
+    if (fadeOutToBlack) {
+      fadeStartId = window.setTimeout(() => {
+        setFilledSegments(SEGMENT_COUNT);
+        setFadingOut(true);
+      }, durationMs + 100);
+      doneId = window.setTimeout(() => {
+        onComplete();
+      }, durationMs + 500);
+    } else {
+      doneId = window.setTimeout(() => {
+        setFilledSegments(SEGMENT_COUNT);
+        onComplete();
+      }, durationMs + 140);
+    }
 
     return () => {
       window.clearInterval(tickId);
-      window.clearTimeout(doneId);
+      if (fadeStartId !== undefined) window.clearTimeout(fadeStartId);
+      if (doneId !== undefined) window.clearTimeout(doneId);
     };
-  }, [durationMs, onComplete]);
+  }, [durationMs, fadeOutToBlack, onComplete]);
 
   const handleCycleTip = () => {
     setTipIndex((curr) => (curr + 1) % LOADING_TIPS.length);
@@ -273,6 +290,16 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
           })}
         </div>
       </div>
+
+      {fadeOutToBlack && (
+        <div
+          aria-hidden="true"
+          className={[
+            'pointer-events-none fixed inset-0 z-50 bg-black transition-opacity duration-[360ms] ease-out',
+            fadingOut ? 'opacity-100' : 'opacity-0',
+          ].join(' ')}
+        />
+      )}
     </div>
   );
 };

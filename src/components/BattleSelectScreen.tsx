@@ -104,19 +104,19 @@ export const BATTLE_MODES: BattleModeConfig[] = [
     mapY: 252,
   },
   {
-    id: 'dragon',
-    name: '竜王決戦',
-    sectorCode: 'K',
+    id: 'online_pvp',
+    name: 'オンラインPVP',
+    sectorCode: 'VS',
     sectorLabel: 'SECTOR 05',
     enemyDeck: 'rush',
-    enemyDeckName: '疾風の牙',
+    enemyDeckName: '全国のプレイヤー',
     difficulty: 'hard',
-    description: '猛攻と決定力を兼ね備えた最難関編成に挑む。',
-    icon: 'mon_dragon',
-    borderColor: '#E03D2D',
-    glowColor: 'rgba(224,61,45,0.55)',
-    bgGradient: 'linear-gradient(135deg, #4A110C 0%, #1E0705 100%)',
-    textColor: '#FFB8AE',
+    description: 'リアルタイムで他のプレイヤーと対戦（クイックマッチ・ルーム作成・コード参加）。',
+    icon: 'mon_bird',
+    borderColor: '#4DB6E8',
+    glowColor: 'rgba(77,182,232,0.58)',
+    bgGradient: 'linear-gradient(135deg, #10324A 0%, #091926 100%)',
+    textColor: '#A8E4FF',
     mapX: 164,
     mapY: 316,
   },
@@ -542,7 +542,9 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                     <div className="flex items-center gap-[0.4cqw] text-[0.78cqw] font-bold text-[#FFE08A]">
                       <Target className="w-[0.9cqw] h-[0.9cqw]" />
                       <span>
-                        相手: {selectedMode.enemyDeckName}（{selectedMode.difficulty === 'hard' ? 'つよい' : 'ふつう'}）
+                        {selectedMode.id === 'online_pvp'
+                          ? '対戦形式: リアルタイムPVP（WebSocket通信）'
+                          : `相手: ${selectedMode.enemyDeckName}（${selectedMode.difficulty === 'hard' ? 'つよい' : 'ふつう'}）`}
                       </span>
                     </div>
                     <p className="text-[0.78cqw] text-[#EBDAD5]/92 leading-snug mt-[0.25cqh]">
@@ -556,7 +558,7 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
                     className="inline-flex items-center justify-center gap-[0.45cqw] px-[1.9cqw] py-[1.25cqh] rounded-[4px] bg-gradient-to-b from-[#EAB731] to-[#B87D16] hover:brightness-110 active:scale-[0.98] text-[#1A1106] border-2 border-[#FFE899] font-black text-[1.1cqw] tracking-wider shadow-[0_6px_20px_rgba(234,183,49,0.45)] cursor-pointer transition-all shrink-0 whitespace-nowrap"
                   >
                     <Play className="w-[1.0cqw] h-[1.0cqw] fill-current" />
-                    対戦開始
+                    {selectedMode.id === 'online_pvp' ? 'PVPロビーへ' : '対戦開始'}
                   </button>
                 </div>
               </div>
@@ -605,7 +607,7 @@ export const BattleSelectScreen: React.FC<BattleSelectScreenProps> = ({
               className="w-full py-2.5 rounded bg-gradient-to-b from-[#EAB731] to-[#B87D16] text-[#1A1106] border border-[#FFE899] font-black text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              対戦開始
+              {selectedMode.id === 'online_pvp' ? 'PVPロビーへ' : '対戦開始'}
             </button>
           </div>
         </div>

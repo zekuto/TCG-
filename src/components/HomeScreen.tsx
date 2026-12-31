@@ -37,6 +37,7 @@ import {
   MatchStats,
   TEMPO_LABEL,
   TempoMode,
+  getLevelProgressFromStats,
 } from '../game/types';
 
 interface HomeScreenProps {
@@ -112,7 +113,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const totalMatches = stats.wins + stats.losses;
   const winRate = totalMatches > 0 ? Math.round((stats.wins / totalMatches) * 100) : 0;
-  const level = Math.min(99, 1 + Math.floor(stats.wins / 2));
+  const level = getLevelProgressFromStats(stats).level;
 
   const playClick = () => onUiClick?.();
 

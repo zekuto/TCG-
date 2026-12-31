@@ -4,12 +4,10 @@ import {
   Heart,
   Layers,
   Menu,
-  RotateCcw,
   ScrollText,
   Shield,
   Sparkles,
   Swords,
-  Trophy,
   X,
 } from 'lucide-react';
 import {
@@ -49,6 +47,9 @@ import { sound } from '../game/sound';
 import { PARCHMENT_BTN_STYLE, PARCHMENT_INSET_CLASS, ParchmentModalFrame } from './ParchmentFrame';
 import { SettingsOverlay } from './SettingsOverlay';
 import { SkillCardDetailPopover, useCardDetailPreview } from './SkillCardDetailPopover';
+import { DefeatEmblemOverlay } from './DefeatEmblemOverlay';
+import { VictoryEmblemOverlay } from './VictoryEmblemOverlay';
+import type { BattleMatchStats } from './DefeatResultScreen';
 import type { Difficulty, MatchStats, TempoMode } from '../game/types';
 import type { BattleModeConfig } from './BattleSelectScreen';
 
@@ -118,6 +119,15 @@ interface CharacterBattleScreenProps {
   onToggleMute: () => void;
   onMatchComplete: (result: 'victory' | 'defeat', turns: number) => void;
   onExit: () => void;
+  onVictoryToHome?: (meta: {
+    turns: number;
+    matchStats: BattleMatchStats;
+  }) => void;
+  onDefeatToHome?: (meta: {
+    turns: number;
+    isRetire: boolean;
+    matchStats: BattleMatchStats;
+  }) => void;
   onOpenDeckEditor: () => void;
 }
 
@@ -398,11 +408,26 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
   onToggleMute,
   onMatchComplete,
   onExit,
+  onVictoryToHome,
+  onDefeatToHome,
   onOpenDeckEditor,
 }) => {
-  const [matchKey, setMatchKey] = useState(0);
+  const [matchKey] = useState(0);
   const [turn, setTurn] = useState(1);
   const [phase, setPhase] = useState<'player' | 'enemy' | 'victory' | 'defeat'>('player');
+  const [showVictorySeq, setShowVictorySeq] = useState(false);
+  const [showDefeatSeq, setShowDefeatSeq] = useState(false);
+  const retiredRef = useRef(false);
+  const matchStatsRef = useRef<BattleMatchStats>({
+    totalDamageDealt: 0,
+    totalDamageTaken: 0,
+    totalHealingDone: 0,
+    totalShieldGranted: 0,
+    cardsPlayed: 0,
+    enemiesDefeated: 0,
+    totalEnemies: 0,
+    unitStats: [],
+  });
   const [ap, setAp] = useState(TURN_AP);
   const [enemyApDisplay, setEnemyApDisplay] = useState(0);
   const [allies, setAllies] = useState<BattleUnit[]>([]);
@@ -542,6 +567,30 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
     alliesRef.current = boostedAllies;
     enemiesRef.current = boostedEnemies;
     unitZonesRef.current = initialZones;
+    retiredRef.current = false;
+    matchStatsRef.current = {
+      totalDamageDealt: 0,
+      totalDamageTaken: 0,
+      totalHealingDone: 0,
+      totalShieldGranted: 0,
+      cardsPlayed: 0,
+      enemiesDefeated: 0,
+      totalEnemies: boostedEnemies.length,
+      unitStats: boostedAllies.map((u) => ({
+        uid: u.uid,
+        name: u.config.name,
+        role: u.config.role,
+        icon: u.config.icon,
+        color: u.config.color,
+        damageDealt: 0,
+        damageTaken: 0,
+        healingDone: 0,
+        shieldGranted: 0,
+        cardsPlayed: 0,
+        hpRemaining: u.hp,
+        maxHp: u.maxHp,
+      })),
+    };
 
     setAllies(boostedAllies);
     setEnemies(boostedEnemies);
@@ -589,8 +638,13 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         result === 'victory' ? '相手部隊をすべて撃破しました！' : '味方部隊が全員倒れました…',
         { turn: finalTurn },
       );
-      if (result === 'victory') sound.victory();
-      else sound.defeat();
+      if (result === 'victory') {
+        sound.victory();
+        setShowVictorySeq(true);
+      } else {
+        sound.defeat();
+        setShowDefeatSeq(true);
+      }
       onMatchComplete(result, finalTurn);
     },
     [clearTimers, onMatchComplete, pushLog],
@@ -611,6 +665,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
       const oppTeam = side === 'player' ? nextEnemies : nextAllies;
 
       const actorRef = ownTeam.find((u) => u.uid === actor.uid);
+      const ms = matchStatsRef.current;
+      const actorStat = side === 'player' ? ms.unitStats.find((s) => s.uid === actor.uid) : undefined;
+      if (side === 'player') {
+        ms.cardsPlayed += 1;
+        if (actorStat) actorStat.cardsPlayed += 1;
+      }
       const rollBase = () => {
         let sum = 0;
         for (let i = 0; i < card.hits; i += 1) sum += randRange(card.powerMin, card.powerMax);
@@ -642,6 +702,16 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         const hpLoss = dmg - absorbed;
         target.shield = Math.max(0, target.shield - absorbed);
         target.hp = Math.max(0, target.hp - hpLoss);
+
+        if (side === 'player') {
+          ms.totalDamageDealt += dmg;
+          if (actorStat) actorStat.damageDealt += dmg;
+          if (target.hp === 0) ms.enemiesDefeated += 1;
+        } else {
+          ms.totalDamageTaken += dmg;
+          const tStat = ms.unitStats.find((s) => s.uid === target.uid);
+          if (tStat) tStat.damageTaken += dmg;
+        }
 
         if (actorRef && actorRef.atkBuff > 0) actorRef.atkBuff = 0;
         if (card.id === 'sc_command' && actorRef) {
@@ -681,12 +751,19 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         );
         if (card.id === 'sc_aegis') {
           const teamShield = Math.max(MIN_AEGIS_SHIELD, Math.round(shieldGain * AEGIS_TEAM_RATIO));
+          let aliveCount = 0;
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
               u.shield += teamShield;
+              aliveCount += 1;
               spawnFloat(u.uid, `盾+${teamShield}`, 'shield');
             }
           });
+          if (side === 'player') {
+            const totalS = teamShield * aliveCount;
+            ms.totalShieldGranted += totalS;
+            if (actorStat) actorStat.shieldGranted += totalS;
+          }
           const suffix = `→ 全体に盾+${teamShield}`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
@@ -696,6 +773,10 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         } else if (actorRef) {
           // sc_guard / sc_parry / sc_iron_wall strictly target self
           actorRef.shield += shieldGain;
+          if (side === 'player') {
+            ms.totalShieldGranted += shieldGain;
+            if (actorStat) actorStat.shieldGranted += shieldGain;
+          }
           spawnFloat(actorRef.uid, `盾+${shieldGain}`, 'shield');
           const suffix = `→ 自身に盾+${shieldGain}`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
@@ -712,13 +793,26 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         );
         if (card.id === 'sc_sanctuary') {
           const h = Math.round(healGain * SANCTUARY_TEAM_RATIO);
+          let totalH = 0;
+          let totalS = 0;
           ownTeam.forEach((u) => {
             if (u.hp > 0) {
-              u.hp = Math.min(u.maxHp, u.hp + h);
+              const actualH = Math.min(u.maxHp - u.hp, h);
+              u.hp += actualH;
               u.shield += SANCTUARY_FLAT_SHIELD;
+              totalH += actualH;
+              totalS += SANCTUARY_FLAT_SHIELD;
               spawnFloat(u.uid, `+${h} 盾+${SANCTUARY_FLAT_SHIELD}`, 'heal');
             }
           });
+          if (side === 'player') {
+            ms.totalHealingDone += totalH;
+            ms.totalShieldGranted += totalS;
+            if (actorStat) {
+              actorStat.healingDone += totalH;
+              actorStat.shieldGranted += totalS;
+            }
+          }
           const suffix = `→ 全体を+${h}回復＆盾+${SANCTUARY_FLAT_SHIELD}`;
           pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
             cardId: card.id,
@@ -742,7 +836,12 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
           // sc_breath / sc_mend strictly heal the alive ally with the lowest HP ratio
           const target = getLowestHpRatioUnit(ownTeam);
           if (target) {
-            target.hp = Math.min(target.maxHp, target.hp + healGain);
+            const actualH = Math.min(target.maxHp - target.hp, healGain);
+            target.hp += actualH;
+            if (side === 'player') {
+              ms.totalHealingDone += actualH;
+              if (actorStat) actorStat.healingDone += actualH;
+            }
             spawnFloat(target.uid, `+${healGain}`, 'heal');
             const suffix = `→ ${target.config.name}を+${healGain}回復`;
             pushLog(side, `${actor.config.name}「${card.name}」${suffix}`, {
@@ -2063,7 +2162,7 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                     本当にリタイアしますか？
                   </p>
                   <p className="text-[11px] font-medium text-[#4A3B2B]">
-                    敗北として記録され、モード選択画面へ戻ります。
+                    敗北として記録され、ホーム画面へ戻ります。
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -2090,7 +2189,8 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
                         sound.defeat();
                         onMatchComplete('defeat', turnRef.current);
                       }
-                      onExit();
+                      retiredRef.current = true;
+                      setShowDefeatSeq(true);
                     }}
                     className="py-2.5 rounded-[4px] border border-[#8D2818] bg-[#C2412D] hover:bg-[#AA3624] text-[#FFF4F0] font-black text-[13px] cursor-pointer"
                   >
@@ -2128,79 +2228,61 @@ export const CharacterBattleScreen: React.FC<CharacterBattleScreenProps> = ({
         />
       )}
 
-      {/* ===== Victory / Defeat Result Modal ===== */}
-      {(phase === 'victory' || phase === 'defeat') && (
-        <div className="fixed inset-0 z-50 bg-black/68 flex items-center justify-center p-4">
-          <ParchmentModalFrame
-            maxWidthClass="max-w-[400px]"
-            onClose={onExit}
-            title={
-              <span className="inline-flex items-center gap-2">
-                {phase === 'victory' ? (
-                  <Trophy className="w-5 h-5 text-[#B7791F]" />
-                ) : (
-                  <Heart className="w-5 h-5 text-[#C2412D]" />
-                )}
-                {phase === 'victory' ? '勝利！' : '敗北…'}
-              </span>
-            }
-          >
-            <div className="space-y-3 text-center">
-              <div className={`${PARCHMENT_INSET_CLASS} p-3 grid grid-cols-2 gap-2`}>
-                <div>
-                  <div className="text-[10px] font-bold text-[#5A4A38]">モード</div>
-                  <div className="text-[13px] font-black text-[#1A1410]">{mode.name}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-bold text-[#5A4A38]">経過ターン</div>
-                  <div className="font-num text-[16px] font-black text-[#1A1410] tabular-nums">
-                    {turn}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.select();
-                    setMatchKey((k) => k + 1);
-                  }}
-                  style={PARCHMENT_BTN_STYLE}
-                  className="py-2.5 rounded-[4px] border-[2px] border-[#261E16] text-[#1A1410] font-black text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  もう一度対戦
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.select();
-                    onOpenDeckEditor();
-                  }}
-                  className="py-2.5 rounded-[4px] border border-[#257679] bg-[#DAEBEB] text-[#134B4E] font-black text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  編成を調整
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.select();
-                  onExit();
-                }}
-                className="w-full py-2 rounded-[4px] border border-[#7E6B4D] bg-[#F4EAD2] text-[#3A2814] font-black text-[12px] cursor-pointer"
-              >
-                モード選択へ戻る
-              </button>
-            </div>
-          </ParchmentModalFrame>
-        </div>
-      )}
-
       {/* ===== Card Detail Tap / 0.5s Hover Popover ===== */}
       <SkillCardDetailPopover preview={cardDetail.preview} onClose={cardDetail.hideDetail} />
+
+      {/* ===== Victory Cinematic Emblem Overlay -> Blackout -> Loading -> Victory Result ===== */}
+      {showVictorySeq && (
+        <VictoryEmblemOverlay
+          onComplete={() => {
+            if (onVictoryToHome) {
+              const snapshotStats: BattleMatchStats = {
+                ...matchStatsRef.current,
+                unitStats: matchStatsRef.current.unitStats.map((s) => {
+                  const unit = alliesRef.current.find((u) => u.uid === s.uid);
+                  return {
+                    ...s,
+                    hpRemaining: unit ? unit.hp : 0,
+                  };
+                }),
+              };
+              onVictoryToHome({
+                turns: turnRef.current,
+                matchStats: snapshotStats,
+              });
+            } else {
+              onExit();
+            }
+          }}
+        />
+      )}
+
+      {/* ===== Defeat / Retire Cinematic Emblem Overlay -> Blackout -> Loading -> Defeat Result ===== */}
+      {showDefeatSeq && (
+        <DefeatEmblemOverlay
+          onComplete={() => {
+            if (onDefeatToHome) {
+              const snapshotStats: BattleMatchStats = {
+                ...matchStatsRef.current,
+                unitStats: matchStatsRef.current.unitStats.map((s) => {
+                  const unit = alliesRef.current.find((u) => u.uid === s.uid);
+                  return {
+                    ...s,
+                    hpRemaining: unit ? unit.hp : 0,
+                  };
+                }),
+              };
+              onDefeatToHome({
+                turns: turnRef.current,
+                isRetire: retiredRef.current,
+                matchStats: snapshotStats,
+              });
+            } else {
+              onExit();
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

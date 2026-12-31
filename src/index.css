@@ -290,6 +290,103 @@
   animation: star-pulse 2.2s ease-in-out infinite;
 }
 
+@keyframes battle-fade-in-from-black {
+  0% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.anim-fade-from-black {
+  animation: battle-fade-in-from-black 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes defeat-backdrop-seq {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  60% {
+    opacity: 0.84;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes defeat-emblem-seq {
+  0% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  84% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes defeat-chain-left {
+  0% {
+    transform: translateX(-18px);
+  }
+  22% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes defeat-chain-right {
+  0% {
+    transform: translateX(18px);
+  }
+  22% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-10px);
+  }
+}
+
+.anim-defeat-backdrop {
+  animation: defeat-backdrop-seq 2650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-defeat-emblem {
+  animation: defeat-emblem-seq 2650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-defeat-chain-top {
+  animation: defeat-chain-left 2650ms ease-out forwards;
+}
+
+.anim-defeat-chain-bottom {
+  animation: defeat-chain-right 2650ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-enter-player,
   .anim-enter-enemy,
@@ -306,7 +403,12 @@
   .anim-pile-receive,
   .anim-vortex-spin,
   .anim-vortex-spin-reverse,
-  .anim-star-pulse {
+  .anim-star-pulse,
+  .anim-fade-from-black,
+  .anim-defeat-backdrop,
+  .anim-defeat-emblem,
+  .anim-defeat-chain-top,
+  .anim-defeat-chain-bottom {
     animation: none !important;
   }
 }

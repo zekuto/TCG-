@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { BookOpen, Home, Layers, Sparkles, Store, Swords, Ticket } from 'lucide-react';
 import { CardPictogram } from '../game/pictograms';
-import { MatchStats } from '../game/types';
+import { MatchStats, getLevelProgressFromStats } from '../game/types';
 
 export type ConsoleNavTab = 'home' | 'deck' | 'battle' | 'catalog' | 'stats' | 'settings';
 
@@ -16,6 +16,7 @@ export const DEFAULT_GACHA_CURRENCY: GachaCurrencyState = {
 };
 
 export const GachaCurrencyContext = createContext<GachaCurrencyState>(DEFAULT_GACHA_CURRENCY);
+export const AccountIdContext = createContext<string>('PD-01');
 
 interface ConsoleBottomBarProps {
   activeTab: ConsoleNavTab;
@@ -94,12 +95,13 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
   onSelectTab,
 }) => {
   const currency = useContext(GachaCurrencyContext);
+  const accountDisplayId = useContext(AccountIdContext);
   const displayLunacy = lunacy ?? currency.lunacy;
   const displayTickets = tickets ?? currency.tickets;
 
   const totalMatches = stats.wins + stats.losses;
   const winRate = totalMatches > 0 ? Math.round((stats.wins / totalMatches) * 100) : 0;
-  const level = Math.min(99, 1 + Math.floor(stats.wins / 2));
+  const level = getLevelProgressFromStats(stats).level;
 
   return (
     <>
@@ -122,8 +124,8 @@ export const ConsoleBottomBar: React.FC<ConsoleBottomBarProps> = ({
           >
             {/* Zone 1: NO. + LV */}
             <div className="w-[14.5%] shrink-0 flex flex-col justify-center leading-none">
-              <span className="font-num font-bold text-[#C7AB76] tracking-[0.12em] text-[0.68cqw] whitespace-nowrap">
-                NO. PD-01
+              <span className="font-num font-bold text-[#C7AB76] tracking-[0.08em] text-[0.66cqw] truncate">
+                NO. {accountDisplayId}
               </span>
               <div className="flex items-baseline gap-[0.3cqw] mt-[0.4cqh]">
                 <span className="font-num font-bold text-[#D9C79E] text-[0.9cqw]">LV</span>

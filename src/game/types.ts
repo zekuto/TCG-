@@ -21,7 +21,7 @@ export type TempoMode = 'relaxed' | 'slow' | 'brisk';
 
 export type Side = 'player' | 'enemy';
 
-export type GameScreen = 'LOADING' | 'TITLE_MENU' | 'HOME' | 'BATTLE_SELECT' | 'PRE_BATTLE' | 'DECK_EDITOR' | 'CATALOG' | 'EXTRACT' | 'VENDING' | 'MULLIGAN' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
+export type GameScreen = 'LOADING' | 'TITLE_MENU' | 'HOME' | 'BATTLE_SELECT' | 'PRE_BATTLE' | 'DECK_EDITOR' | 'CATALOG' | 'EXTRACT' | 'VENDING' | 'MULLIGAN' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'DEFEAT_RESULT' | 'VICTORY_RESULT' | 'PVP_LOBBY' | 'PVP_BATTLE';
 
 export interface CardDefinition {
   id: string;
@@ -132,6 +132,77 @@ export interface MatchStats {
   wins: number;
   losses: number;
   totalTurnsPlayed: number;
+  exp?: number;
+}
+
+export interface LevelProgress {
+  level: number;
+  totalExp: number;
+  currentExp: number;
+  nextLevelExp: number;
+}
+
+export const MAX_PLAYER_LEVEL = 99;
+
+export function getNextLevelExp(level: number): number {
+  return 200 + (Math.max(1, level) - 1) * 40;
+}
+
+export function getInitialExpFromStats(stats: MatchStats): number {
+  if (typeof stats.exp === 'number' && Number.isFinite(stats.exp) && stats.exp >= 0) {
+    return Math.floor(stats.exp);
+  }
+  const legacyWins = Math.max(0, Math.floor(stats.wins || 0));
+  const legacyLevel = Math.min(MAX_PLAYER_LEVEL, 1 + Math.floor(legacyWins / 2));
+  let total = 0;
+  for (let lv = 1; lv < legacyLevel; lv += 1) {
+    total += getNextLevelExp(lv);
+  }
+  if (legacyLevel < MAX_PLAYER_LEVEL && legacyWins % 2 === 1) {
+    total += Math.floor(getNextLevelExp(legacyLevel) / 2);
+  }
+  return total;
+}
+
+export function getLevelProgressFromExp(rawTotalExp: number): LevelProgress {
+  const totalExp = Math.max(0, Math.floor(Number.isFinite(rawTotalExp) ? rawTotalExp : 0));
+  let level = 1;
+  let remaining = totalExp;
+  while (level < MAX_PLAYER_LEVEL) {
+    const need = getNextLevelExp(level);
+    if (remaining < need) {
+      return { level, totalExp, currentExp: remaining, nextLevelExp: need };
+    }
+    remaining -= need;
+    level += 1;
+  }
+  const capNeed = getNextLevelExp(MAX_PLAYER_LEVEL);
+  return { level: MAX_PLAYER_LEVEL, totalExp, currentExp: capNeed, nextLevelExp: capNeed };
+}
+
+export function getLevelProgressFromStats(stats: MatchStats): LevelProgress {
+  return getLevelProgressFromExp(getInitialExpFromStats(stats));
+}
+
+export function applyExpGainToStats(
+  stats: MatchStats,
+  expGain: number,
+): {
+  nextTotalExp: number;
+  before: LevelProgress;
+  after: LevelProgress;
+  leveledUp: boolean;
+} {
+  const gain = Math.max(0, Math.floor(expGain));
+  const before = getLevelProgressFromStats(stats);
+  const nextTotalExp = before.totalExp + gain;
+  const after = getLevelProgressFromExp(nextTotalExp);
+  return {
+    nextTotalExp,
+    before,
+    after,
+    leveledUp: after.level > before.level,
+  };
 }
 
 export interface DeckMeta {

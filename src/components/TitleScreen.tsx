@@ -1,5 +1,27 @@
 import React, { useState } from 'react';
-import { Play, Trash2, UserRoundCog, Volume2, VolumeX } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Play,
+  Trash2,
+  UserPlus,
+  UserRoundCog,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  AccountSaveData,
+  AccountSummary,
+  changeAccountPassword,
+  deleteAccount,
+  listAccountSummaries,
+  loginAccount,
+  logoutToGuest,
+  registerAccount,
+} from '../game/accounts';
 import {
   DeckId,
   Difficulty,
@@ -28,6 +50,9 @@ interface TitleScreenProps {
   stats: MatchStats;
   muted: boolean;
   onToggleMute: () => void;
+  activeAccount: AccountSummary | null;
+  onBuildSeedSave: (inheritCurrent: boolean) => AccountSaveData;
+  onAccountChanged: (summary: AccountSummary | null, loadedSave?: AccountSaveData) => void;
   onStart: () => void;
 }
 
@@ -72,9 +97,150 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
   muted,
   onToggleMute,
+  activeAccount,
+  onBuildSeedSave,
+  onAccountChanged,
   onStart,
 }) => {
+  type AccountTab = 'status' | 'login' | 'register' | 'password' | 'delete';
   const [activePanel, setActivePanel] = useState<'account' | 'cacheCleared' | null>(null);
+  const [accountTab, setAccountTab] = useState<AccountTab>('status');
+  const [savedAccounts, setSavedAccounts] = useState<AccountSummary[]>([]);
+
+  const [loginId, setLoginId] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [regId, setRegId] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regPasswordConfirm, setRegPasswordConfirm] = useState('');
+  const [inheritGuest, setInheritGuest] = useState(true);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+
+  const openAccountModal = () => {
+    setSavedAccounts(listAccountSummaries());
+    setFeedback(null);
+    setShowPw(false);
+    setLoginPassword('');
+    setRegPassword('');
+    setRegPasswordConfirm('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setNewPasswordConfirm('');
+    setDeletePassword('');
+    setAccountTab(activeAccount ? 'status' : 'login');
+    setActivePanel((p) => (p === 'account' ? null : 'account'));
+  };
+
+  const resetFormsAndFeedback = (nextTab: AccountTab) => {
+    setAccountTab(nextTab);
+    setFeedback(null);
+    setShowPw(false);
+    setLoginPassword('');
+    setRegPassword('');
+    setRegPasswordConfirm('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setNewPasswordConfirm('');
+    setDeletePassword('');
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setFeedback(null);
+    const res = await loginAccount(loginId, loginPassword);
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ kind: 'error', text: res.error });
+      return;
+    }
+    onAccountChanged(res.summary, res.save);
+    setSavedAccounts(listAccountSummaries());
+    setLoginPassword('');
+    setFeedback({ kind: 'success', text: `ID「${res.summary.displayId}」でログインしました。` });
+    setAccountTab('status');
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (regPassword !== regPasswordConfirm) {
+      setFeedback({ kind: 'error', text: '確認用パスワードが一致しません。' });
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    const seed = onBuildSeedSave(inheritGuest);
+    const res = await registerAccount(regId, regPassword, seed);
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ kind: 'error', text: res.error });
+      return;
+    }
+    onAccountChanged(res.summary, res.save);
+    setSavedAccounts(listAccountSummaries());
+    setRegId('');
+    setRegPassword('');
+    setRegPasswordConfirm('');
+    setFeedback({ kind: 'success', text: `ID「${res.summary.displayId}」を作成しログインしました。` });
+    setAccountTab('status');
+  };
+
+  const handlePasswordChangeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeAccount || busy) return;
+    if (newPassword !== newPasswordConfirm) {
+      setFeedback({ kind: 'error', text: '新しい確認用パスワードが一致しません。' });
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    const res = await changeAccountPassword(activeAccount.id, currentPassword, newPassword);
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ kind: 'error', text: res.error });
+      return;
+    }
+    setCurrentPassword('');
+    setNewPassword('');
+    setNewPasswordConfirm('');
+    setFeedback({ kind: 'success', text: 'パスワードを変更しました。' });
+    setAccountTab('status');
+  };
+
+  const handleDeleteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeAccount || busy) return;
+    const deletedName = activeAccount.displayId;
+    setBusy(true);
+    setFeedback(null);
+    const res = await deleteAccount(activeAccount.id, deletePassword);
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ kind: 'error', text: res.error });
+      return;
+    }
+    setDeletePassword('');
+    onAccountChanged(null);
+    setSavedAccounts(listAccountSummaries());
+    setFeedback({ kind: 'success', text: `ID「${deletedName}」を削除しました。` });
+    setAccountTab('login');
+  };
+
+  const handleLogout = () => {
+    logoutToGuest();
+    onAccountChanged(null);
+    setFeedback({ kind: 'success', text: 'ゲスト状態（NO. PD-01）に切り替えました。' });
+    setAccountTab('status');
+  };
 
   const handleClearCache = () => {
     try {
@@ -296,7 +462,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setActivePanel((p) => (p === 'account' ? null : 'account'));
+              openAccountModal();
             }}
             className={[
               'inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-md border-2 text-[12px] sm:text-[13px] font-black tracking-wide transition-colors cursor-pointer whitespace-nowrap shadow-[0_4px_14px_rgba(0,0,0,0.55)]',
@@ -305,8 +471,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 : 'bg-[#120E10]/90 text-[#F2E9CE] border-[#C9A66B]/75 hover:bg-[#231B1E]',
             ].join(' ')}
           >
-            <UserRoundCog className="w-3.5 h-3.5" />
-            アカウント変更
+            <UserRoundCog className="w-3.5 h-3.5 shrink-0" />
+            <span>アカウント変更</span>
+            {activeAccount && (
+              <span
+                className={[
+                  'font-num text-[10px] font-black px-1.5 py-0.5 rounded-[3px] leading-none',
+                  activePanel === 'account'
+                    ? 'bg-[#1A130A]/20 text-[#1A130A]'
+                    : 'bg-[#EAB731]/22 text-[#FFE08A] border border-[#EAB731]/55',
+                ].join(' ')}
+              >
+                {activeAccount.displayId}
+              </span>
+            )}
           </button>
 
           <button
@@ -345,48 +523,400 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             e.stopPropagation();
             setActivePanel(null);
           }}
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/58 p-4 cursor-pointer"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-black/62 p-4 cursor-pointer"
         >
           <ParchmentModalFrame
-            maxWidthClass="max-w-[440px]"
+            maxWidthClass="max-w-[460px]"
             onClose={() => setActivePanel(null)}
-            title={activePanel === 'account' ? 'アカウント変更' : 'キャッシュを削除'}
+            title={activePanel === 'account' ? 'アカウント管理' : 'キャッシュを削除'}
           >
             {activePanel === 'account' ? (
-              <div className="space-y-4">
-                <div className={`${PARCHMENT_INSET_CLASS} p-3.5 space-y-2`}>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="font-bold text-[#3C3126]">現在のアカウント</span>
-                    <span className="font-num font-black text-[#1A1410]">NO. PD-01</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="font-bold text-[#3C3126]">現在の編成</span>
-                    <span className="font-black text-[#1A1410]">{activeFormationName}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="font-bold text-[#3C3126]">出撃メンバー</span>
-                    <span className="font-num font-black text-[#1A1410] tabular-nums">
-                      {deployedCount} / {totalCharacters}人
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="font-bold text-[#3C3126]">戦績</span>
-                    <span className="font-num font-black text-[#1A1410] tabular-nums">
-                      W{stats.wins} · L{stats.losses}
-                    </span>
-                  </div>
+              <div className="space-y-3.5 cursor-default" onClick={(e) => e.stopPropagation()}>
+                {/* Tab Bar */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { key: 'status' as const, label: '現在の情報', Icon: UserRoundCog },
+                    { key: 'login' as const, label: 'ログイン', Icon: LogIn },
+                    { key: 'register' as const, label: '新規作成', Icon: UserPlus },
+                  ].map(({ key, label, Icon }) => {
+                    const isActive =
+                      accountTab === key ||
+                      (key === 'status' && (accountTab === 'password' || accountTab === 'delete'));
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => resetFormsAndFeedback(key)}
+                        className={[
+                          'py-2 rounded-[3px] border text-[11.5px] font-black inline-flex items-center justify-center gap-1 cursor-pointer transition-colors',
+                          isActive
+                            ? 'bg-[#2B2016] text-[#FFE08A] border-[#261E16]'
+                            : 'bg-[#EFE4CA] text-[#4A3A28] border-[#9A8562] hover:bg-[#E7D8B7]',
+                        ].join(' ')}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <p className="text-[12px] text-[#3C3126] font-medium leading-relaxed">
-                  このアプリはローカル保存で動作しています。別のアカウントへの切り替えや外部ログインは不要で、現在のブラウザに保存されているデータでそのまま利用できます。
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActivePanel(null)}
-                  style={PARCHMENT_BTN_STYLE}
-                  className="w-full py-2.5 rounded-[2px] border-[2px] border-[#261E16] hover:brightness-105 text-[#1A1410] font-black text-[13px] transition-all cursor-pointer"
-                >
-                  閉じる
-                </button>
+
+                {/* Inline Status Banner */}
+                {feedback && (
+                  <div
+                    role="alert"
+                    className={[
+                      'rounded-[3px] border px-3 py-2 text-[12px] font-bold leading-snug',
+                      feedback.kind === 'error'
+                        ? 'bg-[#FBE2DF] border-[#B43D33] text-[#7D1E16]'
+                        : 'bg-[#E1F3E6] border-[#2D7F47] text-[#18522A]',
+                    ].join(' ')}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                {accountTab === 'status' && (
+                  <div className="space-y-3">
+                    <div className={`${PARCHMENT_INSET_CLASS} p-3.5 space-y-2`}>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-bold text-[#3C3126]">現在のID</span>
+                        <span className="font-num font-black text-[#1A1410]">
+                          {activeAccount ? activeAccount.displayId : 'NO. PD-01（ゲスト）'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-bold text-[#3C3126]">状態</span>
+                        <span
+                          className={[
+                            'text-[11px] font-black px-2 py-0.5 rounded-[2px] border',
+                            activeAccount
+                              ? 'bg-[#E1F3E6] border-[#2D7F47] text-[#18522A]'
+                              : 'bg-[#EFE4CA] border-[#9A8562] text-[#4A3A28]',
+                          ].join(' ')}
+                        >
+                          {activeAccount ? 'ID管理中（パスワード保護）' : 'ゲスト利用中'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-bold text-[#3C3126]">現在の編成</span>
+                        <span className="font-black text-[#1A1410]">{activeFormationName}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-bold text-[#3C3126]">出撃メンバー</span>
+                        <span className="font-num font-black text-[#1A1410] tabular-nums">
+                          {deployedCount} / {totalCharacters}人
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-bold text-[#3C3126]">戦績</span>
+                        <span className="font-num font-black text-[#1A1410] tabular-nums">
+                          W{stats.wins} · L{stats.losses}
+                        </span>
+                      </div>
+                    </div>
+
+                    {activeAccount ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => resetFormsAndFeedback('password')}
+                            className="py-2 rounded-[3px] border border-[#806743] bg-[#F5EBCE] hover:bg-[#EBDCB5] text-[#2B2016] text-[12px] font-black inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            パスワード変更
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="py-2 rounded-[3px] border border-[#806743] bg-[#EFE4CA] hover:bg-[#E4D5B2] text-[#2B2016] text-[12px] font-black inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" />
+                            ログアウト
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => resetFormsAndFeedback('delete')}
+                          className="w-full py-1.5 rounded-[3px] border border-[#B44C42]/70 bg-[#FBEAE7] hover:bg-[#F7D7D2] text-[#8A241C] text-[11.5px] font-black inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          このアカウントを削除
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-[11.5px] text-[#4A3A28] font-medium leading-relaxed">
+                        「新規作成」でIDとパスワードを登録すると、現在の進行データを引き継いで複数アカウントで切り替えて遊べます（このブラウザに暗号化ハッシュで安全に保存されます）。
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel(null)}
+                      style={PARCHMENT_BTN_STYLE}
+                      className="w-full py-2.5 rounded-[2px] border-[2px] border-[#261E16] hover:brightness-105 text-[#1A1410] font-black text-[13px] transition-all cursor-pointer"
+                    >
+                      閉じる
+                    </button>
+                  </div>
+                )}
+
+                {accountTab === 'login' && (
+                  <form onSubmit={handleLoginSubmit} className="space-y-3">
+                    {savedAccounts.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[10.5px] font-bold text-[#5A4A38]">
+                          登録済みID（タップで入力）
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {savedAccounts.map((acc) => (
+                            <button
+                              key={acc.id}
+                              type="button"
+                              onClick={() => {
+                                setLoginId(acc.displayId);
+                                setFeedback(null);
+                              }}
+                              className={[
+                                'px-2.5 py-1 rounded-[3px] border text-[11px] font-num font-black cursor-pointer transition-colors',
+                                loginId.trim().toLowerCase() === acc.id
+                                  ? 'bg-[#2B2016] text-[#FFE08A] border-[#261E16]'
+                                  : 'bg-[#F3E8CB] text-[#3A2D1F] border-[#9E8762] hover:bg-[#E7D8B4]',
+                              ].join(' ')}
+                            >
+                              {acc.displayId}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-black text-[#2C2117]">アカウントID</span>
+                        <input
+                          type="text"
+                          value={loginId}
+                          onChange={(e) => setLoginId(e.target.value)}
+                          placeholder="半角英数字 3〜20文字"
+                          autoComplete="username"
+                          maxLength={20}
+                          className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-num font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                        />
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-black text-[#2C2117]">パスワード</span>
+                        <div className="relative">
+                          <input
+                            type={showPw ? 'text' : 'password'}
+                            value={loginPassword}
+                            onChange={(e) => setLoginPassword(e.target.value)}
+                            placeholder="パスワードを入力"
+                            autoComplete="current-password"
+                            maxLength={64}
+                            className="w-full pl-3 pr-9 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPw((s) => !s)}
+                            aria-label={showPw ? 'パスワードを隠す' : 'パスワードを表示'}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6B5A44] hover:text-[#1A1410] cursor-pointer"
+                          >
+                            {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </label>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      style={PARCHMENT_BTN_STYLE}
+                      className="w-full py-2.5 rounded-[2px] border-[2px] border-[#261E16] hover:brightness-105 disabled:opacity-60 text-[#1A1410] font-black text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      {busy ? '認証中…' : 'ログイン'}
+                    </button>
+                  </form>
+                )}
+
+                {accountTab === 'register' && (
+                  <form onSubmit={handleRegisterSubmit} className="space-y-2.5">
+                    <label className="block space-y-1">
+                      <span className="text-[11.5px] font-black text-[#2C2117]">新規アカウントID</span>
+                      <input
+                        type="text"
+                        value={regId}
+                        onChange={(e) => setRegId(e.target.value)}
+                        placeholder="半角英数字・_・-（3〜20文字）"
+                        autoComplete="username"
+                        maxLength={20}
+                        className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-num font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-[11.5px] font-black text-[#2C2117]">パスワード</span>
+                      <div className="relative">
+                        <input
+                          type={showPw ? 'text' : 'password'}
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder="4文字以上"
+                          autoComplete="new-password"
+                          maxLength={64}
+                          className="w-full pl-3 pr-9 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPw((s) => !s)}
+                          aria-label={showPw ? 'パスワードを隠す' : 'パスワードを表示'}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6B5A44] hover:text-[#1A1410] cursor-pointer"
+                        >
+                          {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-[11.5px] font-black text-[#2C2117]">パスワード（確認）</span>
+                      <input
+                        type={showPw ? 'text' : 'password'}
+                        value={regPasswordConfirm}
+                        onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                        placeholder="同じパスワードを再入力"
+                        autoComplete="new-password"
+                        maxLength={64}
+                        className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                      />
+                    </label>
+
+                    <label className="flex items-center gap-2 pt-0.5 text-[12px] font-bold text-[#3C3126] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={inheritGuest}
+                        onChange={(e) => setInheritGuest(e.target.checked)}
+                        className="w-4 h-4 accent-[#8A5A1A] cursor-pointer"
+                      />
+                      現在の進行データ（編成・戦績・資源）を引き継ぐ
+                    </label>
+
+                    <p className="text-[10.5px] text-[#5A4A38] leading-snug">
+                      ※パスワードはソルト付き暗号化ハッシュ（PBKDF2）としてこのブラウザ内のみに保存され、平文では保存されません。
+                    </p>
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      style={PARCHMENT_BTN_STYLE}
+                      className="w-full py-2.5 rounded-[2px] border-[2px] border-[#261E16] hover:brightness-105 disabled:opacity-60 text-[#1A1410] font-black text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      {busy ? '作成中…' : 'アカウントを作成してログイン'}
+                    </button>
+                  </form>
+                )}
+
+                {accountTab === 'password' && activeAccount && (
+                  <form onSubmit={handlePasswordChangeSubmit} className="space-y-2.5">
+                    <div className="text-[12px] font-black text-[#2C2117]">
+                      ID「{activeAccount.displayId}」のパスワード変更
+                    </div>
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="現在のパスワード"
+                      autoComplete="current-password"
+                      maxLength={64}
+                      className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                    />
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="新しいパスワード（4文字以上）"
+                      autoComplete="new-password"
+                      maxLength={64}
+                      className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                    />
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      value={newPasswordConfirm}
+                      onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                      placeholder="新しいパスワード（確認）"
+                      autoComplete="new-password"
+                      maxLength={64}
+                      className="w-full px-3 py-2 rounded-[3px] border border-[#8E7754] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#261E16]"
+                    />
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#4A3A28] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showPw}
+                        onChange={(e) => setShowPw(e.target.checked)}
+                        className="accent-[#8A5A1A]"
+                      />
+                      パスワードを表示する
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => resetFormsAndFeedback('status')}
+                        className="py-2 rounded-[3px] border border-[#8E7754] bg-[#EFE4CA] text-[#2C2117] font-black text-[12px] cursor-pointer"
+                      >
+                        戻る
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        style={PARCHMENT_BTN_STYLE}
+                        className="py-2 rounded-[3px] border-[2px] border-[#261E16] text-[#1A1410] font-black text-[12px] cursor-pointer disabled:opacity-60"
+                      >
+                        {busy ? '変更中…' : '変更を保存'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {accountTab === 'delete' && activeAccount && (
+                  <form onSubmit={handleDeleteSubmit} className="space-y-3">
+                    <div className="rounded-[3px] border border-[#B43D33] bg-[#FBE2DF] p-3 text-[12px] font-bold text-[#7D1E16] leading-relaxed">
+                      ID「{activeAccount.displayId}」とその専用セーブデータを削除します。この操作は取り消せません。
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-[11.5px] font-black text-[#2C2117]">
+                        確認のためパスワードを入力
+                      </span>
+                      <input
+                        type="password"
+                        value={deletePassword}
+                        onChange={(e) => setDeletePassword(e.target.value)}
+                        placeholder="現在のパスワード"
+                        autoComplete="current-password"
+                        maxLength={64}
+                        className="w-full px-3 py-2 rounded-[3px] border border-[#B44C42] bg-[#FCF7E8] text-[#1A1410] font-bold text-[13px] focus:outline-none focus:border-[#7D1E16]"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => resetFormsAndFeedback('status')}
+                        className="py-2 rounded-[3px] border border-[#8E7754] bg-[#EFE4CA] text-[#2C2117] font-black text-[12px] cursor-pointer"
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="py-2 rounded-[3px] border-[2px] border-[#6E1812] bg-[#B82F25] hover:bg-[#9E261E] text-white font-black text-[12px] cursor-pointer disabled:opacity-60"
+                      >
+                        {busy ? '削除中…' : '削除を実行'}
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -394,7 +924,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   一時キャッシュを削除しました。
                 </p>
                 <p className="text-[12px] text-[#3C3126] font-medium leading-relaxed">
-                  セーブデータ（編成・12人のキャラクター設定・戦績・LUNACY・抽出チケット）は保持されています。
+                  登録アカウントおよびセーブデータ（編成・12人のキャラクター設定・戦績・LUNACY・抽出チケット）は保持されています。
                 </p>
                 <button
                   type="button"
