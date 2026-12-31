@@ -149,6 +149,7 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
     });
   };
 
+  const isPvp = mode.id === 'online_pvp';
   const totalBattleHp = deployedChars.reduce((sum, c) => sum + Math.round(c.stats.hp * 2), 0);
   const canStart = deployedChars.length > 0;
 
@@ -158,7 +159,14 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
     { key: 'sup_r', color: '#61B86E', Icon: Heart, leftVal: summary.byRole.supporter, rightVal: summary.avgStats.hp, title: '支援役人数 | 平均HP' },
     { key: 'tac_r', color: '#B27CE0', Icon: Zap, leftVal: summary.byRole.tactician, rightVal: summary.avgStats.spd, title: '戦術役人数 | 平均SPD' },
     { key: 'dep', color: '#F0C04E', Icon: Users, leftVal: summary.deployedCount, rightVal: MAX_DEPLOYED_COUNT, title: '出撃人数 | 上限' },
-    { key: 'hp_tot', color: '#FF9166', Icon: Flame, leftVal: totalBattleHp, rightVal: mode.difficulty === 'hard' ? '難' : '普', title: '部隊総HP | 難易度' },
+    {
+      key: 'hp_tot',
+      color: '#FF9166',
+      Icon: Flame,
+      leftVal: totalBattleHp,
+      rightVal: isPvp ? '対' : mode.difficulty === 'hard' ? '難' : '普',
+      title: isPvp ? '部隊総HP | オンライン対人' : '部隊総HP | 難易度',
+    },
   ];
 
   return (
@@ -644,7 +652,11 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
             <div className="flex items-center gap-[0.9cqw] shrink-0">
               <div className="text-right leading-tight">
                 <div className="text-[0.62cqw] font-bold text-[#C8B28E]">
-                  {canStart ? `${activeFormation?.name} で出撃準備完了` : '1人以上選択してください'}
+                  {canStart
+                    ? isPvp
+                      ? `${activeFormation?.name} でPVP準備完了`
+                      : `${activeFormation?.name} で出撃準備完了`
+                    : '1人以上選択してください'}
                 </div>
                 <div className="font-num text-[0.92cqw] font-black text-[#FFE8A6] tabular-nums">
                   {deployedChars.length}/{MAX_DEPLOYED_COUNT} 人 · 総HP {totalBattleHp}
@@ -660,7 +672,7 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
                 className="px-[2.0cqw] py-[1.25cqh] rounded-[3px] border-[2px] border-[#FFE894] bg-gradient-to-b from-[#E8BA4E] via-[#B87D20] to-[#7A4E10] hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-[#1A1006] text-[1.08cqw] font-black tracking-[0.1em] inline-flex items-center gap-[0.45cqw] cursor-pointer shadow-[0_0_20px_rgba(242,174,46,0.45)]"
               >
                 <Check className="w-[1.2cqw] h-[1.2cqw]" strokeWidth={3} />
-                出撃開始
+                {isPvp ? 'PVPロビーへ' : '出撃開始'}
               </button>
             </div>
           </footer>
@@ -782,7 +794,7 @@ export const PreBattleDeployScreen: React.FC<PreBattleDeployScreenProps> = ({
             }}
             className="px-6 py-2 rounded-[3px] border-2 border-[#FFE894] bg-gradient-to-b from-[#E8BA4E] to-[#946016] disabled:opacity-40 text-[#1A1006] text-[13px] font-black"
           >
-            出撃開始
+            {isPvp ? 'PVPロビーへ' : '出撃開始'}
           </button>
         </footer>
       </div>

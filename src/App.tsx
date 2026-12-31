@@ -440,16 +440,11 @@ export default function App() {
   }, []);
 
   const startBattleMode = useCallback((mode: BattleModeConfig) => {
-    if (mode.id === 'online_pvp') {
-      setActiveBattleMode(null);
-      setPvpLobbyError(null);
-      setScreen('PVP_LOBBY');
-      screenRef.current = 'PVP_LOBBY';
-      sound.select();
-      return;
+    if (mode.id !== 'online_pvp') {
+      setDifficulty(mode.difficulty);
     }
-    setDifficulty(mode.difficulty);
     setActiveBattleMode(mode);
+    setPvpLobbyError(null);
     setScreen('PRE_BATTLE');
     screenRef.current = 'PRE_BATTLE';
     sound.select();
@@ -457,6 +452,13 @@ export default function App() {
 
   const confirmStartBattle = useCallback(() => {
     if (!activeBattleMode) return;
+    if (activeBattleMode.id === 'online_pvp') {
+      setPvpLobbyError(null);
+      setScreen('PVP_LOBBY');
+      screenRef.current = 'PVP_LOBBY';
+      sound.select();
+      return;
+    }
     loadingTargetRef.current = 'PLAYING';
     setLoadingDurationMs(1500);
     setScreen('LOADING');
@@ -490,8 +492,16 @@ export default function App() {
     setDifficulty(d);
   }, []);
 
+  const activeBattleModeRef = useRef<BattleModeConfig | null>(activeBattleMode);
+  activeBattleModeRef.current = activeBattleMode;
+
   const handlePvpBack = useCallback(() => {
     setPvpLobbyError(null);
+    if (activeBattleModeRef.current?.id === 'online_pvp') {
+      setScreen('PRE_BATTLE');
+      screenRef.current = 'PRE_BATTLE';
+      return;
+    }
     setScreen('BATTLE_SELECT');
     screenRef.current = 'BATTLE_SELECT';
   }, []);
@@ -549,6 +559,7 @@ export default function App() {
         formationsRef.current.find((f) => f.id === activeFormationIdRef.current) ??
         formationsRef.current[0];
       setPvpSession(null);
+      setActiveBattleMode(null);
       setBattleFadeInActive(false);
       setHomeInitialModal(null);
 
